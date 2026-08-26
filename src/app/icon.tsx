@@ -1,9 +1,13 @@
 import { ImageResponse } from "next/og";
+import { BRAND_MARK_COLOR } from "@/lib/brand";
 
-// Replaces the default Next.js favicon with the brand mark — Hostinger
-// violet rounded square + white chat-square glyph — matching the
-// sidebar logo in `src/components/layout/sidebar.tsx`. Next.js renders
-// this at build time and auto-injects <link rel="icon"> into <head>.
+// Replaces the default Next.js favicon with the brand mark — a rounded
+// square in the instance's brand colour + a white chat-square glyph,
+// matching the sidebar logo in `src/components/layout/sidebar.tsx`.
+// Next.js renders this at build time and auto-injects <link rel="icon">
+// into <head>, which is exactly why the colour comes from a compiled-in
+// NEXT_PUBLIC_ value and not from the `--primary` CSS variable: there is
+// no document here to read a variable from.
 //
 // This route takes precedence over src/app/favicon.ico, which is the
 // Next.js default and can stay on disk harmlessly (or be removed).
@@ -22,7 +26,7 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#7c3aed", // primary (Hostinger-aligned purple)
+          background: BRAND_MARK_COLOR,
           borderRadius: 6,
         }}
       >

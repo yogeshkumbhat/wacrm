@@ -27,6 +27,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { AccountRole } from "@/lib/auth/roles";
+import { BRAND_NAME } from "@/lib/brand";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -191,8 +192,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <MessageSquare className="h-4 w-4" />
             </div>
+            {/* A configured instance shows its own name; an unbranded
+                one keeps upstream's translated tagline, so this is a
+                no-op for a deployment that sets no brand env. */}
             <span className="text-sm font-semibold text-foreground">
-              {t("title")}
+              {BRAND_NAME ?? t("title")}
             </span>
           </Link>
           <button

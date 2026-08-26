@@ -1,5 +1,15 @@
 # wacrm on the VPS
 
+Two instances run from this one checkout:
+
+| | | |
+|---|---|---|
+| **wacrm** | https://crm.mytriplama.com | `/var/www/wacrm`, pm2 `wacrm-web`, :3200 |
+| **FotoLama CRM** | https://crm.fotolama.com | `/var/www/wacrm-fotolama`, pm2 `wacrm-fotolama`, :3201 |
+
+They share one Supabase stack and are separated by an account row and
+RLS, not by a second Postgres — see [Running a second instance](#running-a-second-instance).
+
 Live at **https://crm.mytriplama.com**, on the same 16 GB / 4 vCPU box
 that runs the travel site, a photo app, a few trading sites and an
 Instagram bot. Both the app and its Supabase live there; nothing is on
@@ -100,6 +110,39 @@ what is already there, and stops on the first failure.
   pointed at `https://crm.mytriplama.com/api/whatsapp/webhook`. The
   access token and phone number id are entered in the app under
   Settings → WhatsApp, not in `.env`.
+
+## Running a second instance
+
+Nothing about a deploy is hard-coded to `wacrm`: `scripts/deploy.sh`
+and `scripts/vps.sh` read `APP_DIR`, `APP_PM2`, `APP_PORT` and
+`APP_URL` from whatever `VPS_ENV_FILE` points at, defaulting to
+`.vps.local.env`. A second instance is therefore a second env file and
+a second vhost — **not a second copy of the tree**. FotoLama's lives in
+the photo-app repo at `crm/`, and `crm/scripts/crm.sh` is a thin
+wrapper that sets `VPS_ENV_FILE` and delegates back here.
+
+The reason a copy is forbidden rather than merely discouraged: the two
+would drift, and the half that gets the fix is not always the half that
+deploys. That already happened to the FotoLama marketing site.
+
+What differs per instance is **branding**, and it is env-driven for the
+same reason — `src/lib/brand.ts`:
+
+| | |
+|---|---|
+| `NEXT_PUBLIC_BRAND_NAME` | `<title>`, sidebar, invite copy. Unset keeps upstream's translated tagline. |
+| `NEXT_PUBLIC_BRAND_MARK_COLOR` | the favicon square, rendered at build time by `src/app/icon.tsx` |
+| `NEXT_PUBLIC_BRAND_THEME` | the accent an account sees before it picks one; must be in `THEME_IDS` |
+
+All three are `NEXT_PUBLIC_*` and so are **compiled in** — changing one
+needs a redeploy of that instance, not a `pm2 restart`. An instance
+that sets none of them is byte-identical to upstream, which is why
+crm.mytriplama.com was unaffected when this landed.
+
+Adding an accent is still the two-step change `src/lib/themes.ts`
+describes — the CSS block in `globals.css`, then the catalog entry —
+and `src/lib/themes.test.ts` now fails the build if either half is
+missing or if a picker swatch stops matching its `--primary`.
 
 ## Restoring the database
 

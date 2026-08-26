@@ -217,6 +217,31 @@ html[data-theme="rose"] {
   --sidebar-ring: oklch(0.645 0.22 16);
 }
 
+/* FotoLama's brand accent, #14676B = oklch(0.4695 0.074 200), taken
+ * from that product's design system rather than re-picked here — the
+ * CRM sitting a shade off the app it serves is the whole reason this
+ * theme exists. It is darker and far less chromatic than the rest of
+ * the catalog, so:
+ *   - the foreground stays white (6.6:1 on the accent, both modes);
+ *   - --primary-hover lifts lightness instead of adding chroma, which
+ *     is what keeps it recognisably the same teal;
+ *   - --chart-2 is the design system's own accentSoft (#8FC4C2), so a
+ *     two-series chart reads as one brand rather than teal + a guess.
+ */
+html[data-theme="teal"] {
+  --primary: oklch(0.4695 0.074 200);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-hover: oklch(0.545 0.082 200);
+  --primary-soft: oklch(0.4695 0.074 200 / 0.14);
+  --primary-soft-2: oklch(0.4695 0.074 200 / 0.24);
+  --ring: oklch(0.4695 0.074 200);
+  --chart-1: oklch(0.4695 0.074 200);
+  --chart-2: oklch(0.783 0.055 193);
+  --sidebar-primary: oklch(0.4695 0.074 200);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.4695 0.074 200);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

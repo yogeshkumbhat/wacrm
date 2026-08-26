@@ -19,6 +19,7 @@ export const THEME_IDS = [
   "cobalt",
   "amber",
   "rose",
+  "teal",
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -96,6 +97,17 @@ export const THEMES: ReadonlyArray<ThemeMeta> = [
     name: "Rose",
     tagline: "Bold and modern — D2C, creator-economy, lifestyle.",
     swatch: "oklch(0.645 0.22 16)",
+  },
+  {
+    id: "teal",
+    name: "Teal",
+    // FotoLama's brand accent, #14676B, carried over unchanged from
+    // that product's design system rather than re-picked by eye. It
+    // is deliberately deeper and less saturated than the rest of this
+    // catalog; white on it clears 6.5:1, so a filled button stays
+    // readable in both modes.
+    tagline: "Deep and photographic — the FotoLama accent.",
+    swatch: "oklch(0.4695 0.074 200)",
   },
 ];
 
