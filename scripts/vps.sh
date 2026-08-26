@@ -42,7 +42,7 @@ case "${1:-}" in
     [ $# -ge 2 ] || { echo "usage: --sudo '<command>'" >&2; exit 2; }
     "${SSH[@]}" "$(sudo_cmd) bash -c $(printf '%q' "$2")" ;;
   --status)
-    "${SSH[@]}" "$(sudo_cmd) docker ps --filter name=$SUPABASE_PROJECT --format '{{.Names}}\t{{.Status}}';
+    "${SSH[@]}" "$(sudo_cmd) bash -c 'cd $SUPABASE_DIR && docker compose ps --format \"{{.Service}}\t{{.State}}\"';
       echo; $(sudo_cmd) pm2 list | sed -n '3,12p';
       echo; free -m | sed -n '1,3p'" ;;
   --put)
