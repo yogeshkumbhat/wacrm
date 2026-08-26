@@ -46,3 +46,6 @@ next-env.d.ts
 # supabase cli local state
 supabase/.branches
 supabase/.temp
+
+# vps connection (secrets)
+.vps.local.env
