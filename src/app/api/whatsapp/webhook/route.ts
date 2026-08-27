@@ -11,6 +11,8 @@ import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { buildInboundPayload } from '@/lib/push/payload'
+import { sendPushToAccount } from '@/lib/push/send'
 import {
   handleTemplateWebhookChange,
   isTemplateWebhookField,
@@ -894,6 +896,27 @@ async function processMessage(
     content_type: contentType,
     text: contentText,
   })
+
+  // Web Push to every subscribed browser on the account. Awaited for
+  // the same `after()` reason as the dispatch above. It owns its own
+  // try/catch and never throws: a push service being down must not
+  // turn a stored customer message into a 500 that makes Meta retry
+  // and duplicate the row.
+  //
+  // This is the whole point of the PWA work — a number on the Cloud
+  // API is no longer in the WhatsApp Business app, so without this
+  // nobody learns a customer wrote in unless a tab is already open.
+  await sendPushToAccount(
+    supabaseAdmin(),
+    accountId,
+    buildInboundPayload({
+      contactName: contactRecord.name ?? contactName,
+      contactPhone: senderPhone,
+      contentType,
+      text: contentText,
+      conversationId: conversation.id,
+    })
+  )
 }
 
 async function parseMessageContent(

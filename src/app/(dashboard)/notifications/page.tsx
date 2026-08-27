@@ -9,6 +9,7 @@ import { Bell, CheckCheck, Loader2, UserPlus } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PushToggle } from "@/components/notifications/push-toggle";
 import { toast } from "sonner";
 
 // Icon per notification type. Only one type exists today
@@ -163,6 +164,9 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Device-level push. Rendered above the list because it is the
+          thing a new user needs to act on; the list below is history. */}
+      <PushToggle />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
