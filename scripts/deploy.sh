@@ -132,7 +132,20 @@ EOF
   pm2 startOrReload ecosystem.config.js --update-env && pm2 save >/dev/null"
 
 echo "→ 5/5 verify"
-sleep 3
-sudo_do "curl -s -o /dev/null -w 'local :$APP_PORT → %{http_code}\n' http://127.0.0.1:$APP_PORT/login"
+# 🔴 A deploy that leaves the app crash-looping must FAIL, loudly.
+# On 2026-08-27 a build succeeded, pm2 reported "online", and the
+# process was restarting 19 times a minute on MODULE_NOT_FOUND — the
+# old one-shot curl printed "→ 000" and the script moved on. pm2's
+# "online" means "I started it", not "it works".
+sudo_do "for i in \$(seq 1 12); do
+    code=\$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:$APP_PORT/login)
+    if [ \"\$code\" = '200' ]; then echo \"local :$APP_PORT → 200\"; exit 0; fi
+    sleep 3
+  done
+  echo \"🔴 local :$APP_PORT never answered 200 (last: \$code) — the app is not serving\"
+  pm2 describe $APP_PM2 | grep -E 'status|restarts' | head -2
+  pm2 logs $APP_PM2 --lines 15 --nostream 2>&1 | tail -8
+  exit 1"
+
 [ -n "${APP_URL:-}" ] && curl -s -o /dev/null -w "public $APP_URL → %{http_code}\n" "$APP_URL/login" || true
 echo "done"
