@@ -65,7 +65,28 @@ if [ "$MODE" = plan ]; then
 fi
 
 if [ "$MODE" = restart ]; then
-  sudo_do "pm2 restart $APP_PM2 --update-env && sleep 2 && pm2 describe $APP_PM2 | sed -n '4,9p'"
+  # 🔴 `pm2 restart <name> --update-env` does NOT re-read .env or the
+  # ecosystem file — it reuses the environment pm2 already has for that
+  # process. So changing a runtime secret and "restarting" silently
+  # keeps the old value, and everything downstream fails in a way that
+  # points anywhere but here. That cost an afternoon on 2026-08-27: a
+  # corrected META_APP_SECRET sat in .env while the live process still
+  # held the 28-character placeholder, and every inbound WhatsApp
+  # webhook 401'd with a valid secret on disk.
+  #
+  # `startOrReload <ecosystem>` re-reads the file, which re-reads .env.
+  # Then we PROVE it landed by comparing the running process's own
+  # environment against the file, rather than trusting the exit code.
+  sudo_do "cd $APP_DIR && pm2 startOrReload ecosystem.config.js --update-env >/dev/null && sleep 3
+    pid=\$(pm2 jlist | python3 -c \"import sys,json;[print(p['pid']) for p in json.load(sys.stdin) if p['name']=='$APP_PM2']\")
+    drift=0
+    while IFS='=' read -r k v; do
+      case \"\$k\" in ''|\#*) continue ;; esac
+      pv=\$(tr '\\0' '\\n' < /proc/\$pid/environ | grep \"^\$k=\" | cut -d= -f2-)
+      if [ \"\$pv\" != \"\$v\" ]; then echo \"🔴 \$k did not reach the process\"; drift=1; fi
+    done < <(grep -E '^[A-Z0-9_]+=' .env)
+    [ \$drift -eq 0 ] && echo 'env verified: the running process matches .env'
+    pm2 describe $APP_PM2 | sed -n '4,9p'"
   exit 0
 fi
 
