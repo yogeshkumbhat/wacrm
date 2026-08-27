@@ -103,6 +103,11 @@ echo "→ 2/5 install + build (this is the slow part)"
 sudo_do "cd $APP_DIR && test -f .env || { echo '🔴 $APP_DIR/.env missing'; exit 1; }
   export NODE_OPTIONS=--max-old-space-size=1536
   npm ci --no-audit --no-fund
+  # Clean build. A retained .next let an incremental build reuse a
+  # standalone bundle that was missing a traced module, which is how a
+  # green build shipped a crash-looping server on 2026-08-27. The extra
+  # minute is worth never debugging that again.
+  rm -rf .next
   npm run build"
 
 echo "→ 3/5 assemble standalone"

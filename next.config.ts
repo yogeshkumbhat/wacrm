@@ -70,6 +70,25 @@ const nextConfig: NextConfig = {
   output: "standalone",
 
   /**
+   * 🔴 Force @swc/helpers into the standalone bundle.
+   *
+   * Next requires it at runtime but does not declare it, so it is only
+   * present by hoisting, and the file tracer only copies what it can
+   * statically see. On 2026-08-27 that combination took the deployed
+   * app down: the module was at the root of node_modules on the server,
+   * the trace omitted it anyway, and the standalone server crash-looped
+   * on MODULE_NOT_FOUND. It traced correctly on the developer machine
+   * (newer node/npm, and a clean .next), which is the worst shape for a
+   * bug — it only exists where nobody is looking.
+   *
+   * Declaring it as a dependency was not sufficient on its own. This
+   * says it outright, so the bundle cannot ship without it.
+   */
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/@swc/helpers/**"],
+  },
+
+  /**
    * Cross-origin dev access (Next.js 16).
    *
    * Next 16 blocks requests to dev-only resources (`/_next/*` internals,
