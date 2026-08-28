@@ -66,7 +66,12 @@ function makeDb(rpcResult: { data: unknown; error: unknown }) {
             eq: () => ({
               single: () =>
                 Promise.resolve({
-                  data: { phone_number_id: 'pn-1', access_token: 'enc' },
+                  data: {
+                    phone_number_id: 'pn-1',
+                    access_token: 'enc',
+                    // Sendable only when connected — see connection.ts.
+                    status: 'connected',
+                  },
                   error: null,
                 }),
             }),

@@ -1,0 +1,120 @@
+# WhatsApp Business App Coexistence — readiness
+
+**Status: BLOCKED, not implemented.** No Embedded Signup code ships in
+this repo. This file records what was verified, where the pieces will
+plug in, and what has to happen at Meta first.
+
+## The blocker
+
+Meta's own page for this flow —
+[Onboard WhatsApp Business app users](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users/)
+— states:
+
+> "You must already be a Solution Partner or Tech Provider."
+
+`fotolama-wp-automation` (App ID `1536454554431885`) is a standard
+unpublished business app. Both the app dashboard and the WhatsApp
+use-case sidebar show **"Become a Tech Provider — Start onboarding"**,
+which is only offered to apps that are not one.
+
+Without that status the Embedded Signup WABA-selection screen never
+offers "connect your existing WhatsApp Business account", so a
+coexistence flow built today could not be exercised. That is why this
+is a document rather than a feature.
+
+## Required webhook fields, per the same page
+
+| Field | Carries |
+|---|---|
+| `history` | past messages the business sent/received before onboarding |
+| `smb_app_state_sync` | the business's current and new contacts |
+| `smb_message_echoes` | new messages sent **from the WhatsApp Business app** after onboarding |
+
+Embedded Signup must additionally run **with session logging**, to
+capture the asset IDs and the exchangeable token code.
+
+🔴 These are **not** subscribed today and must not be subscribed
+speculatively — a subscription to a field nothing handles means Meta
+delivering events the webhook drops on the floor.
+
+## Where each will plug in
+
+The existing webhook is `src/app/api/whatsapp/webhook/route.ts`. It
+already verifies the HMAC signature, dedupes on the WhatsApp message
+id, and does its work inside `after()` so the 200 returns fast. None of
+that changes.
+
+`POST` handling switches on `change.field`. Today that is `messages`
+(and `message_template_status_update`, handled in
+`template-webhook.ts`). Coexistence adds three sibling branches:
+
+- **`smb_message_echoes`** → the closest thing to existing behaviour.
+  Each echo is a message the *business* sent from the phone. It should
+  reuse `resolveConversationByPhone` and insert with
+  `sender_type: 'agent'`, so app-sent messages appear in the CRM thread
+  alongside Cloud API ones. The existing message-id dedup covers
+  redelivery for free.
+- **`smb_app_state_sync`** → contact upserts. Maps onto the existing
+  `findOrCreateContact` path; no new table.
+- **`history`** → a bulk backfill of past messages, delivered once
+  after onboarding. This is the only one needing care: it can be large,
+  and it must not fire automations. It should write messages with the
+  automation dispatch suppressed, otherwise onboarding would replay
+  months of greetings at every contact.
+
+A `source` discriminator on `messages` would let the UI distinguish
+"sent from the app" from "sent from WACRM". That column does not exist
+yet and should be added with the feature, not before it.
+
+## Meta-side checklist
+
+### REQUIRED NOW (blocks nothing else here, but blocks production)
+
+- **Business verification** — `Swaggersclub LLP`, submitted and in
+  review. Gates the display name and lifts `TIER_250`.
+- **Payment method** on the WABA. Production messaging does not bill
+  without it.
+
+### REQUIRED FOR COEXISTENCE
+
+- **Tech Provider onboarding** for App ID `1536454554431885` — the
+  "Tech Provider onboarding" item in the app's WhatsApp use-case
+  sidebar. Requires business verification to have completed first.
+- **App Review / Advanced Access** for `whatsapp_business_management`
+  and `whatsapp_business_messaging`. Standard Access is enough for an
+  app operating on its own WABA; onboarding *other* businesses through
+  Embedded Signup needs Advanced.
+- **App publishing.** The dashboard warns that production webhook data
+  is not delivered while unpublished. Observed exception: inbound
+  messages *did* arrive to the unpublished app during testing on
+  2026-08-27, so treat the warning as authoritative for the
+  coexistence fields rather than assuming they behave the same.
+- **Subscribe** `history`, `smb_app_state_sync`, `smb_message_echoes`
+  once handlers exist.
+
+### OPTIONAL
+
+- Meta Verified (paid) — a blue tick on Facebook/Instagram. Unrelated
+  to the WhatsApp display name and does not help here.
+- Official Business Account (green tick) — granted by Meta on brand
+  notability, not applied for.
+
+### NOT REQUIRED FOR OUR USE CASE
+
+- A second Meta app, a second WABA, or a second Facebook Login
+  configuration. `27712788995083265` already exists and is correctly
+  scoped to `whatsapp_business_management` + `whatsapp_business_messaging`.
+- A new webhook callback URL. `https://crm.fotolama.com/api/whatsapp/webhook`
+  is verified and subscribed to `messages`.
+- Solution Partner status. Tech Provider is the lighter of the two and
+  is sufficient.
+
+## What must never be done to this number
+
+`+91 92253 49113` is intended to stay usable in the WhatsApp Business
+app. The normal **Add phone number** / Cloud API registration flow
+deregisters it from that app — that is exactly what happened on
+2026-08-27 and had to be undone. No code in this repo initiates it:
+`registerPhoneNumber` and `verifyPhoneNumber` in `meta-api.ts` are only
+reachable from the explicit "save configuration" action, and nothing
+calls them automatically.

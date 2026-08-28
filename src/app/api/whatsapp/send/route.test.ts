@@ -57,6 +57,8 @@ function makeSupabaseMock() {
               account_id: 'acct-1',
               phone_number_id: 'PNID-1',
               access_token: 'enc-token',
+              // Only a connected config can send (connection.ts).
+              status: 'connected',
             },
             error: null,
           }

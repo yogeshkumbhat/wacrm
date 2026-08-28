@@ -9,8 +9,13 @@
  * instead of a runtime rejection from Meta.
  */
 
-const META_API_VERSION = 'v21.0'
-const META_API_BASE = `https://graph.facebook.com/${META_API_VERSION}`
+import { GRAPH_API_BASE, GRAPH_API_VERSION } from './api-version'
+
+// Re-exported so existing importers keep working; the value now comes
+// from WHATSAPP_GRAPH_API_VERSION rather than a literal here.
+const META_API_VERSION = GRAPH_API_VERSION
+const META_API_BASE = GRAPH_API_BASE
+void META_API_VERSION
 
 export interface MetaSendResult {
   messageId: string
@@ -1054,4 +1059,126 @@ export async function downloadMedia(
     response.headers.get('content-type') || 'application/octet-stream'
   const buffer = Buffer.from(await response.arrayBuffer())
   return { buffer, contentType }
+}
+
+// ============================================================
+// Read-only introspection + read receipts
+// ============================================================
+
+export interface MetaPhoneNumberInfo extends MetaPhoneInfo {
+  /** CLOUD_API | ON_PREMISE | NOT_APPLICABLE — how the number is hosted. */
+  platform_type?: string
+  code_verification_status?: string
+  name_status?: string
+  messaging_limit_tier?: string
+  status?: string
+  is_official_business_account?: boolean
+}
+
+/**
+ * Fuller metadata for a phone number than `verifyPhoneNumber` returns.
+ *
+ * Kept separate rather than widening `verifyPhoneNumber`: that one is
+ * on the save-config path where a narrow, cheap check is the point.
+ * This one is for the status surface, where `platform_type` is the
+ * field that actually tells you whether the number is on Cloud API,
+ * still on the Business app, or nowhere.
+ */
+export async function getPhoneNumberInfo(args: {
+  phoneNumberId: string
+  accessToken: string
+}): Promise<MetaPhoneNumberInfo> {
+  const { phoneNumberId, accessToken } = args
+  const fields = [
+    'id',
+    'display_phone_number',
+    'verified_name',
+    'quality_rating',
+    'platform_type',
+    'code_verification_status',
+    'name_status',
+    'messaging_limit_tier',
+    'status',
+    'is_official_business_account',
+  ].join(',')
+  const response = await fetch(
+    `${META_API_BASE}/${phoneNumberId}?fields=${fields}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  return response.json()
+}
+
+export interface MetaBusinessProfile {
+  about?: string
+  description?: string
+  address?: string
+  email?: string
+  vertical?: string
+  websites?: string[]
+  profile_picture_url?: string
+}
+
+/**
+ * The public-facing business profile — what a customer sees when they
+ * tap the number. Meta wraps it in a single-element `data` array.
+ */
+export async function getBusinessProfile(args: {
+  phoneNumberId: string
+  accessToken: string
+}): Promise<MetaBusinessProfile> {
+  const { phoneNumberId, accessToken } = args
+  const fields =
+    'about,description,address,email,vertical,websites,profile_picture_url'
+  const response = await fetch(
+    `${META_API_BASE}/${phoneNumberId}/whatsapp_business_profile?fields=${fields}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  )
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const body = (await response.json()) as { data?: MetaBusinessProfile[] }
+  return body.data?.[0] ?? {}
+}
+
+/**
+ * Mark an inbound message read — the blue ticks the customer sees.
+ *
+ * Best-effort by design: failing to send a read receipt must never
+ * fail the operation that triggered it (opening a conversation,
+ * running an automation). Returns false instead of throwing.
+ */
+export async function markMessageAsRead(args: {
+  phoneNumberId: string
+  accessToken: string
+  /** The inbound `wamid.…`, not our internal row id. */
+  messageId: string
+}): Promise<boolean> {
+  const { phoneNumberId, accessToken, messageId } = args
+  try {
+    const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        status: 'read',
+        message_id: messageId,
+      }),
+    })
+    if (!response.ok) {
+      console.warn(
+        `[whatsapp] read receipt failed for ${messageId}: ${response.status}`
+      )
+      return false
+    }
+    return true
+  } catch (err) {
+    console.warn('[whatsapp] read receipt threw:', err)
+    return false
+  }
 }

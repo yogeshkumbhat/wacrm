@@ -216,6 +216,10 @@ function sendPathDb(
     id: 'cfg-1',
     phone_number_id: 'pn-1',
     access_token: 'token',
+    // A config is only sendable when it is actually connected — the
+    // send path checks this now, because a phone_number_id outlives
+    // the number being deregistered at Meta.
+    status: 'connected',
   };
 
   return {

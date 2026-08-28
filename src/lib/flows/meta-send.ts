@@ -16,6 +16,7 @@ import {
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils'
 import { supabaseAdmin } from './admin-client'
+import { describeNotSendable, notSendableReason } from '@/lib/whatsapp/connection'
 
 // ------------------------------------------------------------
 // Flows-side Meta sender (interactive variants).
@@ -90,6 +91,11 @@ export async function engineSendText(
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
   }
+
+  // A disconnected config must stop the run here rather than let every
+  // step dial Meta with a dead phone number id.
+  const blockedReason = notSendableReason(config)
+  if (blockedReason) throw new Error(describeNotSendable(blockedReason))
 
   const accessToken = decrypt(config.access_token)
 
@@ -200,6 +206,11 @@ export async function engineSendMedia(
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
   }
+
+  // A disconnected config must stop the run here rather than let every
+  // step dial Meta with a dead phone number id.
+  const blockedReason = notSendableReason(config)
+  if (blockedReason) throw new Error(describeNotSendable(blockedReason))
 
   const accessToken = decrypt(config.access_token)
 
@@ -352,6 +363,11 @@ async function sendInteractiveViaMeta(
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
   }
+
+  // A disconnected config must stop the run here rather than let every
+  // step dial Meta with a dead phone number id.
+  const blockedReason = notSendableReason(config)
+  if (blockedReason) throw new Error(describeNotSendable(blockedReason))
 
   const accessToken = decrypt(config.access_token)
 

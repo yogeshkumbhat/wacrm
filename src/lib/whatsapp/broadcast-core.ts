@@ -29,6 +29,7 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import { describeNotSendable, notSendableReason } from '@/lib/whatsapp/connection';
 
 /** Thrown by createBroadcast on a caller-visible failure; route maps it. */
 export class BroadcastError extends Error {
@@ -120,6 +121,18 @@ export async function createBroadcast(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
+    );
+  }
+
+  // Check ONCE, before fanning out. A broadcast to 500 contacts against
+  // a deregistered number would otherwise make 500 round trips to
+  // collect 500 identical failures, and mark 500 recipients failed.
+  const blockedReason = notSendableReason(config);
+  if (blockedReason) {
+    throw new BroadcastError(
+      'whatsapp_not_connected',
+      describeNotSendable(blockedReason),
+      409
     );
   }
   const accessToken = decrypt(config.access_token);

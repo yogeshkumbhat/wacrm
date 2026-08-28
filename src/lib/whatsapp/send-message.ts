@@ -35,6 +35,10 @@ import {
   type InteractiveMessagePayload,
 } from '@/lib/whatsapp/interactive';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
+import {
+  describeNotSendable,
+  notSendableReason,
+} from '@/lib/whatsapp/connection';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
 import {
   sanitizePhoneForMeta,
@@ -263,6 +267,19 @@ export async function sendMessageToConversation(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
+    );
+  }
+
+  // The config existing is not the same as it being usable: a
+  // phone_number_id survives the number being deregistered at Meta,
+  // and every send then burns a round trip to collect the same 400.
+  // Fail here, locally, once.
+  const blocked = notSendableReason(config);
+  if (blocked) {
+    throw new SendMessageError(
+      'whatsapp_not_connected',
+      describeNotSendable(blocked),
+      409
     );
   }
 

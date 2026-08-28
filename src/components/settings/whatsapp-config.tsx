@@ -20,6 +20,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { WhatsAppConnectionCard } from '@/components/settings/whatsapp-connection-card';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
@@ -437,6 +438,10 @@ export function WhatsAppConfig() {
         title={t("title")}
         description={t("description")}
       />
+      {/* Connection state first — "is this connected?" is the question
+          this page is opened to answer; the form below is how you
+          change it. Reads /api/whatsapp/status (no secrets). */}
+      <WhatsAppConnectionCard />
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
