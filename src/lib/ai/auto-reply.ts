@@ -11,7 +11,7 @@ import { engineSendText } from '@/lib/flows/meta-send'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
 import { businessDisplayNumber, capReachedMessage } from './reply-cap'
-import { bookDemo, calendarEnv, nowLineForPrompt, parseBooking, stripBooking } from './demo-booking'
+import { bookDemo, bookingEnabledFor, nowLineForPrompt, parseBooking, stripBooking } from './demo-booking'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -181,6 +181,7 @@ export async function dispatchInboundToAiReply(
       latestUserMessage(messages),
     )
 
+    const canBook = await bookingEnabledFor(db, accountId)
     const systemPrompt = [
       buildSystemPrompt({
         userPrompt: config.systemPrompt,
@@ -189,7 +190,7 @@ export async function dispatchInboundToAiReply(
       }),
       // The model has no clock; "tomorrow 5pm" needs one.
       nowLineForPrompt(),
-      calendarEnv()
+      canBook
         ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos run 09:00 to 18:00 IST any day and last 30 minutes. The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
         : '',
     ]
@@ -219,7 +220,8 @@ export async function dispatchInboundToAiReply(
     })
 
     // Demo booking: the model asked the server to book a slot.
-    const booking = text ? parseBooking(text) : null
+    // Another account's model emitting the marker is stripped, never acted on.
+    const booking = canBook && text ? parseBooking(text) : null
     if (booking) {
       const { data: contact } = await db
         .from('contacts')

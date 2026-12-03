@@ -21,6 +21,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./audience', () => ({ aiAudienceDecision: h.aiAudienceDecision }))
+vi.mock('./demo-booking', async (orig) => ({
+  ...(await orig<typeof import('./demo-booking')>()),
+  bookingEnabledFor: async () => false,
+}))
 vi.mock('./reply-cap', async (orig) => ({
   ...(await orig<typeof import('./reply-cap')>()),
   businessDisplayNumber: async () => '+91 92253 49113',

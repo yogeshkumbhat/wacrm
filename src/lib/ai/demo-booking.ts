@@ -13,6 +13,9 @@
  *   GOOGLE_CALENDAR_CLIENT_ID / GOOGLE_CALENDAR_CLIENT_SECRET
  *   GOOGLE_CALENDAR_REFRESH_TOKEN   (scope calendar.events + calendar.freebusy)
  *   GOOGLE_CALENDAR_ID              (default "primary")
+ *   GOOGLE_CALENDAR_PHONE_NUMBER_ID the ONE WhatsApp number whose account may book.
+ *     The calendar is a server-wide credential and sign-up is open, so
+ *     without this any account's bot could book onto the owner's calendar.
  */
 
 export const BOOK_PATTERN = /\[\[BOOK\s+(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})\]\]/
@@ -112,6 +115,23 @@ interface CalendarEnv {
   clientSecret: string
   refreshToken: string
   calendarId: string
+}
+
+/** Booking is allowed only for the account that owns the configured number. */
+export async function bookingEnabledFor(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any,
+  accountId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  const owner = env.GOOGLE_CALENDAR_PHONE_NUMBER_ID
+  if (!owner || !calendarEnv(env)) return false
+  const { data } = await db
+    .from('whatsapp_config')
+    .select('phone_number_id')
+    .eq('account_id', accountId)
+    .maybeSingle()
+  return data?.phone_number_id === owner
 }
 
 export function calendarEnv(env: NodeJS.ProcessEnv = process.env): CalendarEnv | null {

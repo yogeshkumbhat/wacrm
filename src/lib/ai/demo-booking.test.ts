@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   bookDemo,
+  bookingEnabledFor,
   formatIst,
   istToUtc,
   nextFreeSlots,
@@ -82,6 +83,14 @@ describe('bookDemo against Google Calendar', () => {
     stubGoogle([])
     const r = await bookDemo({ date: '2026-12-04', hour: 20, minute: 0 }, { name: null, phone: '91' }, { env: ENV, now: NOW })
     expect(r.kind === 'alternatives' && r.message).toContain('9 am and 6 pm')
+  })
+
+  it('books only for the account that owns the configured number', async () => {
+    const db = (pn: string) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { phone_number_id: pn } }) }) }) }) })
+    const env = { ...ENV, GOOGLE_CALENDAR_PHONE_NUMBER_ID: '125' } as unknown as NodeJS.ProcessEnv
+    expect(await bookingEnabledFor(db('125'), 'acc', env)).toBe(true)
+    expect(await bookingEnabledFor(db('999'), 'stranger', env)).toBe(false)
+    expect(await bookingEnabledFor(db('125'), 'acc', ENV)).toBe(false) // owner not set → off
   })
 
   it('is unavailable (caller hands off) when the calendar is not configured', async () => {
