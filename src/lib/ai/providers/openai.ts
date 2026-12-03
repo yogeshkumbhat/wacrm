@@ -25,11 +25,31 @@ interface OpenAiResponse {
  * in `generateReply`).
  */
 export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult> {
+  return generateOpenAiCompatible(args, {
+    url: OPENAI_URL,
+    label: 'OpenAI',
+    tokenParam: 'max_completion_tokens',
+  })
+}
+
+/** Anything that speaks OpenAI's Chat Completions shape (OpenAI itself,
+ *  Gemini's OpenAI-compatible endpoint). `tokenParam` differs: OpenAI's
+ *  newer models want `max_completion_tokens`, Gemini wants `max_tokens`. */
+export async function generateOpenAiCompatible(
+  args: ProviderArgs,
+  opts: {
+    url: string
+    label: string
+    tokenParam: 'max_completion_tokens' | 'max_tokens'
+    /** Provider-specific request fields (e.g. Gemini's `reasoning_effort`). */
+    extraBody?: Record<string, unknown>
+  },
+): Promise<ProviderResult> {
   const { apiKey, model, systemPrompt, messages, timeoutMs } = args
 
   let res: Response
   try {
-    res = await fetch(OPENAI_URL, {
+    res = await fetch(opts.url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -41,7 +61,8 @@ export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult
           { role: 'system', content: systemPrompt },
           ...mergeConsecutive(messages),
         ],
-        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        [opts.tokenParam]: MAX_OUTPUT_TOKENS,
+        ...(opts.extraBody ?? {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -50,13 +71,13 @@ export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult
   }
 
   if (!res.ok) {
-    throw await providerHttpError('OpenAI', res)
+    throw await providerHttpError(opts.label, res)
   }
 
   const data = (await res.json().catch(() => null)) as OpenAiResponse | null
   const text = data?.choices?.[0]?.message?.content
   if (!text || typeof text !== 'string' || !text.trim()) {
-    throw new AiError('OpenAI returned an empty response.', {
+    throw new AiError(`${opts.label} returned an empty response.`, {
       code: 'empty_response',
     })
   }

@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   retrieveKnowledge: vi.fn(),
   generateReply: vi.fn(),
   engineSendText: vi.fn(),
+  aiAudienceDecision: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -18,6 +19,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
+vi.mock('./audience', () => ({ aiAudienceDecision: h.aiAudienceDecision }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
@@ -82,6 +84,8 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  h.aiAudienceDecision.mockReset()
+  h.aiAudienceDecision.mockResolvedValue({ allowed: true, reason: 'no_gate' })
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
@@ -208,5 +212,15 @@ describe('dispatchInboundToAiReply — handoff', () => {
       ai_autoreply_disabled: true,
       assigned_agent_id: 'agent-7',
     })
+  })
+})
+
+describe('coexistence audience gate', () => {
+  it('does not reply to a contact the gate marks personal', async () => {
+    h.aiAudienceDecision.mockResolvedValue({ allowed: false, reason: 'personal' })
+    h.loadAiConfig.mockResolvedValue(aiConfig())
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
   })
 })

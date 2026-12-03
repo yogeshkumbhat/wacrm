@@ -6,7 +6,7 @@
 // whether the account is on OpenAI or Anthropic.
 // ============================================================
 
-export type AiProvider = 'openai' | 'anthropic'
+export type AiProvider = 'openai' | 'anthropic' | 'gemini'
 
 /**
  * Account AI setup, decrypted and ready to use. Produced by
@@ -29,6 +29,9 @@ export interface AiConfig {
    *  knowledge base is embedded and semantic retrieval turns on; when
    *  null, retrieval falls back to lexical full-text search. */
   embeddingsApiKey: string | null
+  /** When the account first configured AI (`ai_configs.created_at`). The
+   *  coexistence audience gate treats contacts older than this as personal. */
+  configuredAt?: string | null
 }
 
 /** A single conversation turn in the shape both providers accept. */

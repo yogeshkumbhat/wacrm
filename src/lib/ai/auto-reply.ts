@@ -9,6 +9,7 @@ import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import { engineSendText } from '@/lib/flows/meta-send'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import { aiAudienceDecision } from './audience'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -75,6 +76,14 @@ export async function dispatchInboundToAiReply(
     if (convErr || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
+
+    // On a coexistence number, never answer the owner's own people
+    // (family, friends, past chats) — only leads. See ./audience.ts.
+    const audience = await aiAudienceDecision(db, accountId, contactId, config.configuredAt ?? null)
+    if (!audience.allowed) {
+      console.info(`[ai auto-reply] skipped contact ${contactId}: ${audience.reason}`)
+      return
+    }
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return

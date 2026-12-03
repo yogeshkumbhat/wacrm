@@ -20,6 +20,8 @@
  * every write idempotent against Meta's redeliveries.
  */
 
+import { tagPersonal } from '@/lib/ai/audience'
+
 export const COEXISTENCE_FIELDS = new Set([
   'smb_message_echoes',
   'history',
@@ -74,6 +76,8 @@ export interface CoexDeps {
     phone: string,
     name: string,
   ) => Promise<{ contact: { id: string; name?: string | null } } | null>
+  /** Injected in tests; defaults to the real `tagPersonal`. */
+  tagPersonal?: (db: unknown, accountId: string, ownerUserId: string, contactId: string) => Promise<void>
   findOrCreateConversation: (
     accountId: string,
     ownerUserId: string,
@@ -196,6 +200,8 @@ export async function handleHistory(
     for (const thread of chunk.threads ?? []) {
       const t = await resolveThread(deps, thread.id)
       if (!t) continue
+      // Someone the owner already chatted with is the owner's, not the bot's.
+      await (deps.tagPersonal ?? tagPersonal)(deps.db, deps.accountId, deps.configOwnerUserId, t.contactId)
       let latest: CoexMessage | null = null
       for (const m of thread.messages ?? []) {
         const fromBiz = biz !== '' && deps.normalizePhone(m.from || '') === biz
@@ -226,7 +232,10 @@ export async function handleStateSync(deps: CoexDeps, value: CoexValue): Promise
     const phone = deps.normalizePhone(s.contact.phone_number)
     const name = s.contact.full_name || s.contact.first_name || ''
     const c = await deps.findOrCreateContact(deps.accountId, deps.configOwnerUserId, phone, name)
-    if (c) added++
+    if (c) {
+      added++
+      await (deps.tagPersonal ?? tagPersonal)(deps.db, deps.accountId, deps.configOwnerUserId, c.contact.id)
+    }
   }
   return added
 }

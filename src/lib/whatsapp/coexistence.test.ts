@@ -12,6 +12,7 @@ function makeDeps() {
   const messages: Record<string, unknown>[] = []
   const convUpdates: { id: string; patch: Record<string, unknown> }[] = []
   const contacts: { phone: string; name: string }[] = []
+  const personal: string[] = []
   const db = {
     from(table: string) {
       if (table === 'messages') {
@@ -48,9 +49,12 @@ function makeDeps() {
       contacts.push({ phone, name })
       return { contact: { id: `c-${phone}` } }
     },
+    tagPersonal: async (_db, _a, _u, contactId) => {
+      personal.push(contactId)
+    },
     findOrCreateConversation: async (_a, _u, contactId) => ({ conversation: { id: `conv-${contactId}` } }),
   }
-  return { deps, messages, convUpdates, contacts }
+  return { deps, messages, convUpdates, contacts, personal }
 }
 
 const meta = { display_phone_number: '919225349113', phone_number_id: 'pn1' }
@@ -78,6 +82,9 @@ describe('coexistence webhook fields', () => {
     expect(n).toBe(1)
     expect(t.messages[0]).toMatchObject({ sender_type: 'agent', content_text: 'Sure, sending the link', message_id: 'wamid.1', status: 'sent' })
     expect(t.convUpdates[0].patch).toMatchObject({ ai_autoreply_disabled: true })
+    // An echo alone doesn't make someone personal — the owner may be
+    // replying to a lead.
+    expect(t.personal).toEqual([])
   })
 
   it('ignores a redelivered echo without touching the conversation again', async () => {
@@ -111,6 +118,7 @@ describe('coexistence webhook fields', () => {
     expect(t.messages.map((m) => m.sender_type)).toEqual(['customer', 'agent'])
     expect(t.convUpdates.every((u) => !('ai_autoreply_disabled' in u.patch))).toBe(true)
     expect(t.convUpdates[0].patch.last_message_text).toBe('₹6,999 a year')
+    expect(t.personal).toEqual(['c-919557660832'])
   })
 
   it('skips a history chunk that carries errors (history not shared)', async () => {
@@ -132,6 +140,7 @@ describe('coexistence webhook fields', () => {
     })
     expect(n).toBe(1)
     expect(t.contacts).toEqual([{ phone: '919876543210', name: 'Asha' }])
+    expect(t.personal).toEqual(['c-919876543210'])
   })
 
   it('keeps media threads readable without fetching bytes', () => {
