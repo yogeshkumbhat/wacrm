@@ -63,6 +63,9 @@ export interface GenerateResult {
   text: string
   /** True when the model asked to hand off to a human (auto-reply mode). */
   handoff: boolean
+  /** The model judged the latest inbound an automatic reply from the
+   *  other side's WhatsApp Business app: send nothing, change nothing. */
+  ignore?: boolean
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
 }

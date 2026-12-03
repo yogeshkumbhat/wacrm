@@ -1,3 +1,4 @@
+import { IGNORE_SENTINEL } from './auto-message'
 import {
   AiError,
   type AiConfig,
@@ -66,7 +67,8 @@ export function parseGeneration(
   raw: string,
   usage: AiUsage | null = null,
 ): GenerateResult {
-  const handoff = raw.includes(HANDOFF_SENTINEL)
-  const text = raw.split(HANDOFF_SENTINEL).join('').trim()
-  return { text, handoff, usage }
+  const ignore = raw.includes(IGNORE_SENTINEL)
+  const handoff = !ignore && raw.includes(HANDOFF_SENTINEL)
+  const text = ignore ? '' : raw.split(HANDOFF_SENTINEL).join('').trim()
+  return ignore ? { text, handoff, ignore, usage } : { text, handoff, usage }
 }

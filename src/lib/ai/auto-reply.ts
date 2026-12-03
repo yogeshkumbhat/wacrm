@@ -90,6 +90,9 @@ export async function dispatchInboundToAiReply(
 
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
+    // The newest inbound was dropped as an automatic business reply, so
+    // the person hasn't actually said anything new — stay quiet.
+    if (messages[messages.length - 1].role !== 'user') return
 
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
@@ -121,7 +124,7 @@ export async function dispatchInboundToAiReply(
       knowledge,
     })
 
-    const { text, handoff, usage } = await generateReply({
+    const { text, handoff, ignore, usage } = await generateReply({
       config,
       systemPrompt,
       messages,
@@ -140,6 +143,11 @@ export async function dispatchInboundToAiReply(
       model: config.model,
       usage,
     })
+
+    if (ignore) {
+      console.info(`[ai auto-reply] ignored an automatic reply in ${conversationId}`)
+      return
+    }
 
     if (handoff || !text) {
       // The model can't (or shouldn't) answer — stop auto-replying on
