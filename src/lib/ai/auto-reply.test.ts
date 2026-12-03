@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
     claim: true as boolean,
     updatePayload: null as Record<string, unknown> | null,
     rpcCalls: [] as { name: string; args: unknown }[],
+    latestCustomerMessageId: 'wamid.LAST' as string,
   },
 }))
 
@@ -27,6 +28,17 @@ vi.mock('@/lib/flows/meta-send', () => ({ engineSendText: h.engineSendText }))
 vi.mock('./admin-client', () => ({
   supabaseAdmin: () => ({
     from: (table: string) => {
+      if (table === 'messages') {
+        // supersededBy: .select().eq().eq().order().limit()
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          limit: () =>
+            Promise.resolve({ data: [{ message_id: h.state.latestCustomerMessageId }], error: null }),
+        }
+        return chain
+      }
       if (table === 'automations') {
         // .select().eq().eq().in().limit() → active auto-responders
         const chain = {
@@ -222,5 +234,22 @@ describe('coexistence audience gate', () => {
     await dispatchInboundToAiReply(ARGS)
     expect(h.generateReply).not.toHaveBeenCalled()
     expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+})
+
+describe('burst of messages', () => {
+  it('stays quiet when a newer customer message arrived during the wait', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig())
+    h.state.latestCustomerMessageId = 'wamid.SECOND'
+    await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.FIRST', debounceMs: 0 })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('answers once, from the dispatch of the newest message', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig())
+    h.state.latestCustomerMessageId = 'wamid.SECOND'
+    await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.SECOND', debounceMs: 0 })
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
   })
 })

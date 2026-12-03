@@ -19,6 +19,41 @@ interface DispatchArgs {
   /** The account's WhatsApp config owner, used for the outbound send's
    *  audit columns (mirrors how the flow runner passes it through). */
   configOwnerUserId: string
+  /** WhatsApp id of the inbound that triggered this dispatch. When set,
+   *  the bot waits a moment and answers only if this is still the
+   *  newest customer message — people send "Am a photographer" and
+   *  "Looking into your platform" ten seconds apart, and two separate
+   *  replies read like a bot. The dispatch for the LAST message answers
+   *  them all. */
+  inboundMessageId?: string
+  /** Test seam; defaults to AI_REPLY_DEBOUNCE_MS or 8s. */
+  debounceMs?: number
+}
+
+const DEFAULT_DEBOUNCE_MS = 8_000
+
+function debounceMs(override?: number): number {
+  if (override !== undefined) return override
+  const raw = Number(process.env.AI_REPLY_DEBOUNCE_MS)
+  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_DEBOUNCE_MS
+}
+
+/** True when a newer customer message has landed since `inboundMessageId`. */
+async function supersededBy(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any,
+  conversationId: string,
+  inboundMessageId: string,
+): Promise<boolean> {
+  const { data } = await db
+    .from('messages')
+    .select('message_id')
+    .eq('conversation_id', conversationId)
+    .eq('sender_type', 'customer')
+    .order('created_at', { ascending: false })
+    .limit(1)
+  const latest = Array.isArray(data) && data[0]?.message_id
+  return Boolean(latest) && latest !== inboundMessageId
 }
 
 /**
@@ -47,6 +82,12 @@ export async function dispatchInboundToAiReply(
 
   try {
     const db = supabaseAdmin()
+
+    if (args.inboundMessageId) {
+      const wait = debounceMs(args.debounceMs)
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+      if (await supersededBy(db, conversationId, args.inboundMessageId)) return
+    }
 
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
