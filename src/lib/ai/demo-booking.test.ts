@@ -6,6 +6,7 @@ import {
   istToUtc,
   nextFreeSlots,
   nowLineForPrompt,
+  ownerReminders,
   suggestSlots,
   parseBooking,
   stripBooking,
@@ -59,6 +60,28 @@ describe('rules: 9 am to 6 pm IST, any day, 30 minutes', () => {
   })
 })
 
+describe('the owner hears about a booking', () => {
+  it('emails ~2 min after booking, an hour before, and pops up at 10 min', () => {
+    const start = istToUtc('2026-12-04', 17, 0) // 27.5 h after NOW
+    expect(ownerReminders(start, NOW)).toEqual([
+      { method: 'email', minutes: 1648 },
+      { method: 'email', minutes: 60 },
+      { method: 'popup', minutes: 10 },
+    ])
+  })
+  it('a demo 40 minutes away gets one immediate email, no duplicate', () => {
+    const start = new Date(NOW.getTime() + 40 * 60_000)
+    expect(ownerReminders(start, NOW)).toEqual([
+      { method: 'email', minutes: 38 },
+      { method: 'popup', minutes: 10 },
+    ])
+  })
+  it('clamps to Google 4-week reminder cap', () => {
+    const start = new Date(NOW.getTime() + 60 * 24 * 60 * 60_000)
+    expect(ownerReminders(start, NOW)[0].minutes).toBe(40_320)
+  })
+})
+
 describe('bookDemo against Google Calendar', () => {
   afterEach(() => vi.unstubAllGlobals())
 
@@ -80,6 +103,8 @@ describe('bookDemo against Google Calendar', () => {
     expect(r.kind === 'booked' && r.message).toContain('https://meet.google.com/abc-defg-hij')
     expect(r.kind === 'booked' && r.message).toContain('Friday 4 Dec, 5:00 pm')
     expect(calls.some((u) => u.includes('conferenceDataVersion=1'))).toBe(true)
+    const insert = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.find(([u]) => u.includes('/events'))!
+    expect(JSON.parse(String(insert[1].body)).reminders.overrides[0].method).toBe('email')
   })
 
   it('offers alternatives when the slot is busy, without creating an event', async () => {

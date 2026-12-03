@@ -198,12 +198,29 @@ async function busyBetween(c: CalendarEnv, token: string, from: Date, to: Date):
   return busy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) }))
 }
 
+/**
+ * Google sends no invite email to the calendar's OWNER for an event on
+ * their own calendar, so a booking used to land silently. Email reminders
+ * are the one email Google does send the owner, and the calendar scope
+ * already covers them: one set to fire ~2 minutes after booking acts as
+ * the "a demo was just booked" email, one an hour before, plus a popup.
+ */
+export function ownerReminders(start: Date, now: Date): { method: 'email' | 'popup'; minutes: number }[] {
+  const untilStart = Math.floor((start.getTime() - now.getTime()) / 60_000)
+  const asap = Math.min(Math.max(untilStart - 2, 0), 40_320) // Google caps reminders at 4 weeks
+  const out: { method: 'email' | 'popup'; minutes: number }[] = [{ method: 'email', minutes: asap }]
+  if (asap > 60) out.push({ method: 'email', minutes: 60 })
+  out.push({ method: 'popup', minutes: 10 })
+  return out
+}
+
 async function createMeetEvent(
   c: CalendarEnv,
   token: string,
   start: Date,
   title: string,
   description: string,
+  now: Date,
 ): Promise<{ meetLink: string | null; htmlLink: string | null }> {
   const end = new Date(start.getTime() + DEMO_MINUTES * 60_000)
   const res = await fetch(
@@ -222,7 +239,7 @@ async function createMeetEvent(
             conferenceSolutionKey: { type: 'hangoutsMeet' },
           },
         },
-        reminders: { useDefault: true },
+        reminders: { useDefault: false, overrides: ownerReminders(start, now) },
       }),
       signal: AbortSignal.timeout(15_000),
     },
@@ -270,6 +287,7 @@ export async function bookDemo(
         start,
         `FotoLama demo: ${label}`,
         `Booked by the FotoLama WhatsApp assistant.\nCustomer: ${label}\nWhatsApp: https://wa.me/${who.phone.replace(/\D/g, '')}`,
+        now,
       )
       const when = formatIst(start)
       const message = meetLink
