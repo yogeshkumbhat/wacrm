@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
+import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { supabaseAdmin } from '@/lib/ai/admin-client'
 import { requireRole, toErrorResponse } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 
@@ -47,7 +49,7 @@ export async function POST(request: Request, { params }: Params) {
     // Confirm the conversation is in the caller's account before writing.
     const { data: conv, error: convErr } = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, contact_id')
       .eq('id', conversationId)
       .eq('account_id', accountId)
       .maybeSingle()
@@ -94,6 +96,27 @@ export async function POST(request: Request, { params }: Params) {
         { error: 'Failed to update conversation' },
         { status: 500 },
       )
+    }
+
+    // Resuming should answer whatever the customer is still waiting on —
+    // otherwise the bot sits silent until they write again. The
+    // dispatcher's own gates decide (it replies only when the newest
+    // message is the customer's).
+    if (!paused && conv.contact_id) {
+      after(async () => {
+        const { data: wa } = await supabaseAdmin()
+          .from('whatsapp_config')
+          .select('user_id')
+          .eq('account_id', accountId)
+          .maybeSingle()
+        if (!wa?.user_id) return
+        await dispatchInboundToAiReply({
+          accountId,
+          conversationId,
+          contactId: conv.contact_id,
+          configOwnerUserId: wa.user_id,
+        })
+      })
     }
 
     return NextResponse.json({ success: true, paused })

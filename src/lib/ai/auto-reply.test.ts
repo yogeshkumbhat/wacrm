@@ -21,6 +21,10 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./audience', () => ({ aiAudienceDecision: h.aiAudienceDecision }))
+vi.mock('./reply-cap', async (orig) => ({
+  ...(await orig<typeof import('./reply-cap')>()),
+  businessDisplayNumber: async () => '+91 92253 49113',
+}))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
@@ -184,14 +188,17 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
 
-  it('skips when the per-conversation cap is reached', async () => {
+  it('at the per-conversation cap, closes with a call-us message once and pauses', async () => {
     h.state.conv = {
       assigned_agent_id: null,
       ai_autoreply_disabled: false,
       ai_reply_count: 3,
     }
     await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText.mock.calls[0][0].text).toContain('call us on +91 92253 49113')
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
   })
 
   it('skips when there is nothing to reply to', async () => {
@@ -251,5 +258,25 @@ describe('burst of messages', () => {
     h.state.latestCustomerMessageId = 'wamid.SECOND'
     await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.SECOND', debounceMs: 0 })
     expect(h.generateReply).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('handoff with a holding line', () => {
+  it('sends the holding line, then pauses the bot', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig())
+    h.generateReply.mockResolvedValue({ text: 'Let me check that with the team and get back to you.', handoff: true, usage: null })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Let me check that with the team and get back to you.' }),
+    )
+  })
+
+  it('a bare sentinel still hands off silently', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig())
+    h.generateReply.mockResolvedValue({ text: '', handoff: true, usage: null })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.engineSendText).not.toHaveBeenCalled()
   })
 })
