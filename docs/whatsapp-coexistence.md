@@ -1,8 +1,11 @@
 # WhatsApp Business App Coexistence — readiness
 
-**Status: BLOCKED, not implemented.** No Embedded Signup code ships in
-this repo. This file records what was verified, where the pieces will
-plug in, and what has to happen at Meta first.
+**Status (2026-12-03): webhook side IMPLEMENTED** — `src/lib/whatsapp/coexistence.ts`
+stores phone-app echoes (as `agent`, and pauses the AI on that thread),
+the one-time `history` backfill (no automations, no AI) and contact
+`add`s from `smb_app_state_sync`. FotoLama's app is now a Tech Provider and
++91 92253 49113 was onboarded through the hosted Embedded Signup. The
+sections below are the original readiness notes.
 
 ## The blocker
 

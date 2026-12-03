@@ -1,0 +1,249 @@
+/**
+ * WhatsApp Business app coexistence — the three webhook fields Meta adds
+ * when a number lives on the WhatsApp Business app AND the Cloud API at
+ * once (docs/whatsapp-coexistence.md).
+ *
+ *   smb_message_echoes   a message the business typed IN THE PHONE APP
+ *   history              the one-time backfill of past chats (≤ 6 months)
+ *   smb_app_state_sync   the phone's contacts (add / remove)
+ *
+ * Everything here only WRITES what already happened. Nothing in this file
+ * sends a message, fires an automation, runs a flow or calls the AI — a
+ * backfill that replayed greetings at months of old contacts, or a bot
+ * that answered a message the owner just typed, are the two failures
+ * this module exists to make impossible.
+ *
+ * Rows reuse the existing schema (no migration — the Supabase is shared
+ * with another CRM instance): an echo or a business-side history message
+ * is `sender_type: 'agent'`, a customer-side one `'customer'`, and the
+ * (conversation_id, message_id) unique index from migration 037 makes
+ * every write idempotent against Meta's redeliveries.
+ */
+
+export const COEXISTENCE_FIELDS = new Set([
+  'smb_message_echoes',
+  'history',
+  'smb_app_state_sync',
+])
+
+export function isCoexistenceField(field: string): boolean {
+  return COEXISTENCE_FIELDS.has(field)
+}
+
+/** A message as it appears inside an echo or a history thread. */
+export interface CoexMessage {
+  id: string
+  from: string
+  to?: string
+  timestamp: string
+  type: string
+  text?: { body: string }
+  image?: { caption?: string }
+  video?: { caption?: string }
+  document?: { caption?: string; filename?: string }
+  location?: { name?: string; address?: string }
+  history_context?: { status?: string }
+}
+
+export interface CoexValue {
+  metadata?: { display_phone_number?: string; phone_number_id?: string }
+  message_echoes?: CoexMessage[]
+  history?: Array<{
+    metadata?: { phase?: number; chunk_order?: number; progress?: number }
+    threads?: Array<{ id: string; messages?: CoexMessage[] }>
+    errors?: Array<{ code?: number; title?: string; message?: string }>
+  }>
+  state_sync?: Array<{
+    type?: string
+    action?: string
+    contact?: { full_name?: string; first_name?: string; phone_number?: string }
+  }>
+}
+
+/** What the handlers need from the webhook route — injected so the route
+ *  keeps owning contact/conversation resolution and this stays testable. */
+export interface CoexDeps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any
+  accountId: string
+  configOwnerUserId: string
+  normalizePhone: (p: string) => string
+  findOrCreateContact: (
+    accountId: string,
+    ownerUserId: string,
+    phone: string,
+    name: string,
+  ) => Promise<{ contact: { id: string; name?: string | null } } | null>
+  findOrCreateConversation: (
+    accountId: string,
+    ownerUserId: string,
+    contactId: string,
+  ) => Promise<{ conversation: { id: string } } | null>
+}
+
+const ALLOWED_CONTENT_TYPES = new Set([
+  'text', 'image', 'document', 'audio', 'video', 'location', 'template', 'interactive',
+])
+
+export function contentTypeOf(type: string): string {
+  if (ALLOWED_CONTENT_TYPES.has(type)) return type
+  if (type === 'sticker') return 'image'
+  if (type === 'button') return 'interactive'
+  return 'text'
+}
+
+/** Best-effort text for a message. Media bytes are not fetched for echoes
+ *  or history — the caption (or a `[type]` marker) keeps the thread
+ *  readable, and the phone still holds the original. */
+export function textOf(m: CoexMessage): string {
+  if (m.text?.body) return m.text.body
+  const caption = m.image?.caption ?? m.video?.caption ?? m.document?.caption
+  if (caption) return caption
+  if (m.document?.filename) return `[document] ${m.document.filename}`
+  if (m.location) return `[location] ${m.location.name ?? m.location.address ?? ''}`.trim()
+  return `[${m.type}]`
+}
+
+function isoOf(ts: string): string {
+  const n = parseInt(ts, 10)
+  return Number.isFinite(n) ? new Date(n * 1000).toISOString() : new Date().toISOString()
+}
+
+/** Insert one message idempotently. Returns true only on a first insert. */
+async function insertMessage(
+  deps: CoexDeps,
+  conversationId: string,
+  m: CoexMessage,
+  senderType: 'agent' | 'customer',
+): Promise<boolean> {
+  const { data, error } = await deps.db
+    .from('messages')
+    .upsert(
+      {
+        conversation_id: conversationId,
+        sender_type: senderType,
+        content_type: contentTypeOf(m.type),
+        content_text: textOf(m),
+        message_id: m.id,
+        status: senderType === 'agent' ? 'sent' : 'delivered',
+        created_at: isoOf(m.timestamp),
+      },
+      { onConflict: 'conversation_id,message_id', ignoreDuplicates: true },
+    )
+    .select('id')
+  if (error) {
+    console.error('[coexistence] message insert failed:', m.id, error)
+    return false
+  }
+  return Array.isArray(data) && data.length > 0
+}
+
+async function resolveThread(deps: CoexDeps, customerPhone: string, name = '') {
+  const phone = deps.normalizePhone(customerPhone)
+  const c = await deps.findOrCreateContact(deps.accountId, deps.configOwnerUserId, phone, name)
+  if (!c) return null
+  const conv = await deps.findOrCreateConversation(deps.accountId, deps.configOwnerUserId, c.contact.id)
+  if (!conv) return null
+  return { contactId: c.contact.id, conversationId: conv.conversation.id }
+}
+
+/**
+ * The owner typed a message in the WhatsApp Business app. Store it in the
+ * thread as an agent message and PAUSE the AI on that conversation: a
+ * person has taken the chat, and a bot answering over them is the worst
+ * thing this integration could do. The inbox's existing toggle resumes it.
+ */
+export async function handleMessageEchoes(deps: CoexDeps, value: CoexValue): Promise<number> {
+  let stored = 0
+  for (const m of value.message_echoes ?? []) {
+    if (!m.to) continue
+    const t = await resolveThread(deps, m.to)
+    if (!t) continue
+    const first = await insertMessage(deps, t.conversationId, m, 'agent')
+    if (!first) continue
+    stored++
+    await deps.db
+      .from('conversations')
+      .update({
+        ai_autoreply_disabled: true,
+        last_message_text: textOf(m),
+        last_message_at: isoOf(m.timestamp),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', t.conversationId)
+  }
+  return stored
+}
+
+/**
+ * One chunk of the one-time history backfill. A thread's `id` is the
+ * customer's number; a message is the business's when `from` is the
+ * business number. Never bumps unread, never fires anything.
+ */
+export async function handleHistory(
+  deps: CoexDeps,
+  value: CoexValue,
+  businessPhone: string,
+): Promise<number> {
+  const biz = deps.normalizePhone(businessPhone || value.metadata?.display_phone_number || '')
+  let stored = 0
+  for (const chunk of value.history ?? []) {
+    if (chunk.errors?.length) {
+      // e.g. the owner declined to share history at sign-up.
+      console.warn('[coexistence] history chunk carried errors:', JSON.stringify(chunk.errors))
+      continue
+    }
+    for (const thread of chunk.threads ?? []) {
+      const t = await resolveThread(deps, thread.id)
+      if (!t) continue
+      let latest: CoexMessage | null = null
+      for (const m of thread.messages ?? []) {
+        const fromBiz = biz !== '' && deps.normalizePhone(m.from || '') === biz
+        if (await insertMessage(deps, t.conversationId, m, fromBiz ? 'agent' : 'customer')) stored++
+        if (!latest || parseInt(m.timestamp, 10) > parseInt(latest.timestamp, 10)) latest = m
+      }
+      if (latest) {
+        // Only move the summary forward — a history chunk arriving after a
+        // live message must not make the thread look older than it is.
+        await deps.db
+          .from('conversations')
+          .update({ last_message_text: textOf(latest), last_message_at: isoOf(latest.timestamp) })
+          .eq('id', t.conversationId)
+          .or(`last_message_at.is.null,last_message_at.lt.${isoOf(latest.timestamp)}`)
+      }
+    }
+  }
+  return stored
+}
+
+/** The phone's address book. Adds become contacts; removals are ignored —
+ *  deleting a CRM contact (and its history) because it left a phone's
+ *  address book would destroy data the owner never asked to lose. */
+export async function handleStateSync(deps: CoexDeps, value: CoexValue): Promise<number> {
+  let added = 0
+  for (const s of value.state_sync ?? []) {
+    if (s.type !== 'contact' || s.action !== 'add' || !s.contact?.phone_number) continue
+    const phone = deps.normalizePhone(s.contact.phone_number)
+    const name = s.contact.full_name || s.contact.first_name || ''
+    const c = await deps.findOrCreateContact(deps.accountId, deps.configOwnerUserId, phone, name)
+    if (c) added++
+  }
+  return added
+}
+
+export async function handleCoexistenceChange(
+  field: string,
+  deps: CoexDeps,
+  value: CoexValue,
+): Promise<number> {
+  switch (field) {
+    case 'smb_message_echoes':
+      return handleMessageEchoes(deps, value)
+    case 'history':
+      return handleHistory(deps, value, value.metadata?.display_phone_number ?? '')
+    case 'smb_app_state_sync':
+      return handleStateSync(deps, value)
+    default:
+      return 0
+  }
+}

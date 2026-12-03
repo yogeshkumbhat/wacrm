@@ -17,6 +17,11 @@ import {
   handleTemplateWebhookChange,
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
+import {
+  handleCoexistenceChange,
+  isCoexistenceField,
+  type CoexValue,
+} from '@/lib/whatsapp/coexistence'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -246,6 +251,14 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
         continue
       }
 
+      // Coexistence (number on the WhatsApp Business app AND the Cloud
+      // API): phone-app echoes, the one-time history backfill, contact
+      // sync. Stored only — never dispatched to flows / automations / AI.
+      if (isCoexistenceField(change.field)) {
+        await handleCoexistenceWebhookChange(change.field, change.value as unknown as CoexValue)
+        continue
+      }
+
       const value = change.value
 
       // Handle status updates
@@ -322,6 +335,28 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
       }
     }
   }
+}
+
+async function handleCoexistenceWebhookChange(field: string, value: CoexValue) {
+  const phoneNumberId = value.metadata?.phone_number_id
+  if (!phoneNumberId) return
+  const { data: rows, error } = await supabaseAdmin()
+    .from('whatsapp_config')
+    .select('account_id, user_id')
+    .eq('phone_number_id', phoneNumberId)
+  if (error || !rows || rows.length !== 1) {
+    console.error('[coexistence] no single config for phone_number_id:', phoneNumberId, error ?? rows?.length)
+    return
+  }
+  const stored = await handleCoexistenceChange(field, {
+    db: supabaseAdmin(),
+    accountId: rows[0].account_id,
+    configOwnerUserId: rows[0].user_id,
+    normalizePhone,
+    findOrCreateContact,
+    findOrCreateConversation,
+  }, value)
+  console.info(`[coexistence] ${field}: stored ${stored}`)
 }
 
 // The happy-path status ladder — pending → sent → delivered → read →
