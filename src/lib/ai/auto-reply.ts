@@ -11,6 +11,7 @@ import { engineSendText } from '@/lib/flows/meta-send'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
 import { businessDisplayNumber, capReachedMessage } from './reply-cap'
+import { bookDemo, calendarEnv, nowLineForPrompt, parseBooking, stripBooking } from './demo-booking'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -180,17 +181,28 @@ export async function dispatchInboundToAiReply(
       latestUserMessage(messages),
     )
 
-    const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
-      mode: 'auto_reply',
-      knowledge,
-    })
+    const systemPrompt = [
+      buildSystemPrompt({
+        userPrompt: config.systemPrompt,
+        mode: 'auto_reply',
+        knowledge,
+      }),
+      // The model has no clock; "tomorrow 5pm" needs one.
+      nowLineForPrompt(),
+      calendarEnv()
+        ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos run 09:00 to 18:00 IST any day and last 30 minutes. The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n')
 
-    const { text, handoff, ignore, usage } = await generateReply({
+    const generated = await generateReply({
       config,
       systemPrompt,
       messages,
     })
+    const { ignore, usage } = generated
+    let { text, handoff } = generated
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -205,6 +217,41 @@ export async function dispatchInboundToAiReply(
       model: config.model,
       usage,
     })
+
+    // Demo booking: the model asked the server to book a slot.
+    const booking = text ? parseBooking(text) : null
+    if (booking) {
+      const { data: contact } = await db
+        .from('contacts')
+        .select('name, phone')
+        .eq('id', contactId)
+        .maybeSingle()
+      const outcome = await bookDemo(booking, {
+        name: contact?.name ?? null,
+        phone: contact?.phone ?? '',
+      })
+      if (outcome.kind !== 'unavailable') {
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId,
+          contactId,
+          text: outcome.message,
+          aiGenerated: true,
+        })
+        if (outcome.kind === 'booked') {
+          await db
+            .from('conversations')
+            .update({ ai_handoff_summary: `📅 Demo booked by the AI agent: ${outcome.message}` })
+            .eq('id', conversationId)
+        }
+        return
+      }
+      // Calendar unavailable: fall through to a human handoff with the
+      // model's own words (minus the booking marker) as the holding line.
+      text = stripBooking(text) || 'Let me confirm that time with the team and get back to you shortly.'
+      handoff = true
+    }
 
     if (ignore) {
       console.info(`[ai auto-reply] ignored an automatic reply in ${conversationId}`)
@@ -276,7 +323,8 @@ export async function dispatchInboundToAiReply(
       userId: configOwnerUserId,
       conversationId,
       contactId,
-      text,
+      // Belt and braces: no control marker ever reaches a customer.
+      text: stripBooking(text).replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim(),
       aiGenerated: true,
     })
   } catch (err) {

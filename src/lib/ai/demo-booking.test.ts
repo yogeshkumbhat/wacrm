@@ -1,0 +1,91 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import {
+  bookDemo,
+  formatIst,
+  istToUtc,
+  nextFreeSlots,
+  nowLineForPrompt,
+  parseBooking,
+  stripBooking,
+  withinRules,
+} from './demo-booking'
+
+const NOW = new Date('2026-12-03T08:00:00Z') // 13:30 IST, Thursday
+const ENV = {
+  GOOGLE_CALENDAR_CLIENT_ID: 'id',
+  GOOGLE_CALENDAR_CLIENT_SECRET: 'secret',
+  GOOGLE_CALENDAR_REFRESH_TOKEN: 'refresh',
+} as unknown as NodeJS.ProcessEnv
+
+describe('booking marker', () => {
+  it('parses and strips [[BOOK date time]]', () => {
+    const t = 'Perfect, tomorrow at 5 then. [[BOOK 2026-12-04 17:00]]'
+    expect(parseBooking(t)).toEqual({ date: '2026-12-04', hour: 17, minute: 0 })
+    expect(stripBooking(t)).toBe('Perfect, tomorrow at 5 then.')
+  })
+})
+
+describe('rules: 9 am to 6 pm IST, any day, 30 minutes', () => {
+  it('converts IST to UTC exactly', () => {
+    expect(istToUtc('2026-12-04', 17, 0).toISOString()).toBe('2026-12-04T11:30:00.000Z')
+    expect(formatIst(istToUtc('2026-12-04', 17, 0))).toBe('Friday 4 Dec, 5:00 pm')
+  })
+  it('accepts 9:00 and 17:30, rejects 8:30, 17:45 and the past', () => {
+    expect(withinRules(istToUtc('2026-12-06', 9, 0), NOW)).toBe(true) // Sunday is fine
+    expect(withinRules(istToUtc('2026-12-04', 17, 30), NOW)).toBe(true)
+    expect(withinRules(istToUtc('2026-12-04', 8, 30), NOW)).toBe(false)
+    expect(withinRules(istToUtc('2026-12-04', 17, 45), NOW)).toBe(false)
+    expect(withinRules(istToUtc('2026-12-03', 10, 0), NOW)).toBe(false)
+  })
+  it('skips busy and out-of-hours slots when offering alternatives', () => {
+    const busy = [{ start: istToUtc('2026-12-03', 14, 0), end: istToUtc('2026-12-03', 15, 0) }]
+    const slots = nextFreeSlots(istToUtc('2026-12-03', 14, 0), busy, 3, NOW).map(formatIst)
+    expect(slots).toEqual(['Thursday 3 Dec, 3:00 pm', 'Thursday 3 Dec, 3:30 pm', 'Thursday 3 Dec, 4:00 pm'])
+  })
+  it('gives the model the date in India', () => {
+    expect(nowLineForPrompt(NOW)).toBe('Current date and time in India: Thursday 2026-12-03 13:30 IST.')
+  })
+})
+
+describe('bookDemo against Google Calendar', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function stubGoogle(busy: { start: string; end: string }[]) {
+    const calls: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url)
+      if (url.includes('oauth2')) return new Response(JSON.stringify({ access_token: 't' }))
+      if (url.includes('freeBusy')) return new Response(JSON.stringify({ calendars: { primary: { busy } } }))
+      return new Response(JSON.stringify({ hangoutLink: 'https://meet.google.com/abc-defg-hij' }))
+    }))
+    return calls
+  }
+
+  it('books a free slot and returns the Meet link', async () => {
+    const calls = stubGoogle([])
+    const r = await bookDemo({ date: '2026-12-04', hour: 17, minute: 0 }, { name: 'Asha', phone: '919876543210' }, { env: ENV, now: NOW })
+    expect(r.kind).toBe('booked')
+    expect(r.kind === 'booked' && r.message).toContain('https://meet.google.com/abc-defg-hij')
+    expect(r.kind === 'booked' && r.message).toContain('Friday 4 Dec, 5:00 pm')
+    expect(calls.some((u) => u.includes('conferenceDataVersion=1'))).toBe(true)
+  })
+
+  it('offers alternatives when the slot is busy, without creating an event', async () => {
+    const calls = stubGoogle([{ start: '2026-12-04T11:30:00Z', end: '2026-12-04T12:00:00Z' }])
+    const r = await bookDemo({ date: '2026-12-04', hour: 17, minute: 0 }, { name: null, phone: '91' }, { env: ENV, now: NOW })
+    expect(r.kind).toBe('alternatives')
+    expect(r.kind === 'alternatives' && r.message).toContain('already taken')
+    expect(calls.some((u) => u.includes('/events'))).toBe(false)
+  })
+
+  it('explains the hours when asked for 8 pm', async () => {
+    stubGoogle([])
+    const r = await bookDemo({ date: '2026-12-04', hour: 20, minute: 0 }, { name: null, phone: '91' }, { env: ENV, now: NOW })
+    expect(r.kind === 'alternatives' && r.message).toContain('9 am and 6 pm')
+  })
+
+  it('is unavailable (caller hands off) when the calendar is not configured', async () => {
+    const r = await bookDemo({ date: '2026-12-04', hour: 17, minute: 0 }, { name: null, phone: '91' }, { env: {} as NodeJS.ProcessEnv, now: NOW })
+    expect(r.kind).toBe('unavailable')
+  })
+})
