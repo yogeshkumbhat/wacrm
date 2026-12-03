@@ -87,7 +87,7 @@ describe('generateReply — OpenAI', () => {
     })
 
     expect(res).toEqual({
-      text: 'Sure — happy to help!',
+      text: 'Sure, happy to help!', // the em dash is rewritten (humanizeReply)
       handoff: false,
       usage: { promptTokens: 42, completionTokens: 8, totalTokens: 50 },
     })

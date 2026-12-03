@@ -1,3 +1,4 @@
+import { humanizeReply } from './plain-text'
 import { IGNORE_SENTINEL } from './auto-message'
 import {
   AiError,
@@ -69,6 +70,6 @@ export function parseGeneration(
 ): GenerateResult {
   const ignore = raw.includes(IGNORE_SENTINEL)
   const handoff = !ignore && raw.includes(HANDOFF_SENTINEL)
-  const text = ignore ? '' : raw.split(HANDOFF_SENTINEL).join('').trim()
+  const text = ignore ? '' : humanizeReply(raw.split(HANDOFF_SENTINEL).join('').trim())
   return ignore ? { text, handoff, ignore, usage } : { text, handoff, usage }
 }
