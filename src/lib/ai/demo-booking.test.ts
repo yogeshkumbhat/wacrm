@@ -6,6 +6,7 @@ import {
   istToUtc,
   nextFreeSlots,
   nowLineForPrompt,
+  suggestSlots,
   parseBooking,
   stripBooking,
   withinRules,
@@ -42,6 +43,16 @@ describe('rules: 9 am to 6 pm IST, any day, 30 minutes', () => {
     const busy = [{ start: istToUtc('2026-12-03', 14, 0), end: istToUtc('2026-12-03', 15, 0) }]
     const slots = nextFreeSlots(istToUtc('2026-12-03', 14, 0), busy, 3, NOW).map(formatIst)
     expect(slots).toEqual(['Thursday 3 Dec, 3:00 pm', 'Thursday 3 Dec, 3:30 pm', 'Thursday 3 Dec, 4:00 pm'])
+  })
+  it('offers the same day, nearest the asked time, when 6 pm is asked for', () => {
+    // "15th dec, 6pm" used to be answered with the next MORNING.
+    const slots = suggestSlots(istToUtc('2026-12-15', 18, 0), [], 3, NOW).map(formatIst)
+    expect(slots).toEqual(['Tuesday 15 Dec, 4:30 pm', 'Tuesday 15 Dec, 5:00 pm', 'Tuesday 15 Dec, 5:30 pm'])
+  })
+  it('walks to the next day only when the asked day is full or past', () => {
+    const busy = [{ start: istToUtc('2026-12-15', 9, 0), end: istToUtc('2026-12-15', 18, 0) }]
+    const slots = suggestSlots(istToUtc('2026-12-15', 18, 0), busy, 1, NOW).map(formatIst)
+    expect(slots).toEqual(['Wednesday 16 Dec, 9:00 am'])
   })
   it('gives the model the date in India', () => {
     expect(nowLineForPrompt(NOW)).toBe('Current date and time in India: Thursday 2026-12-03 13:30 IST.')
@@ -82,7 +93,7 @@ describe('bookDemo against Google Calendar', () => {
   it('explains the hours when asked for 8 pm', async () => {
     stubGoogle([])
     const r = await bookDemo({ date: '2026-12-04', hour: 20, minute: 0 }, { name: null, phone: '91' }, { env: ENV, now: NOW })
-    expect(r.kind === 'alternatives' && r.message).toContain('9 am and 6 pm')
+    expect(r.kind === 'alternatives' && r.message).toContain('last one starts at 5:30 pm')
   })
 
   it('books only for the account that owns the configured number', async () => {

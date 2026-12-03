@@ -191,7 +191,7 @@ export async function dispatchInboundToAiReply(
       // The model has no clock; "tomorrow 5pm" needs one.
       nowLineForPrompt(),
       canBook
-        ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos run 09:00 to 18:00 IST any day and last 30 minutes. The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
+        ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos last 30 minutes, any day, starting between 09:00 and 17:30 IST; when you ask for a time, say "between 9 am and 5:30 pm". The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
         : '',
     ]
       .filter(Boolean)

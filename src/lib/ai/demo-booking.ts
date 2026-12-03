@@ -108,6 +108,30 @@ export function nextFreeSlots(from: Date, busy: Busy[], count = 3, now: Date = n
   return out
 }
 
+/**
+ * Slots to offer when the asked-for time can't be booked: free slots on
+ * the SAME day the customer picked, closest to the time they asked for
+ * (someone who asked for "15th, 6 pm" wants 5:30 pm on the 15th, not the
+ * next morning). Only when that day has nothing free does it walk forward.
+ */
+export function suggestSlots(requested: Date, busy: Busy[], count = 3, now: Date = new Date()): Date[] {
+  const day = istParts(requested).date
+  const dayStart = istToUtc(day, DAY_START_HOUR, 0)
+  const sameDay: Date[] = []
+  for (let t = dayStart.getTime(); t < dayStart.getTime() + 9 * 60 * 60_000; t += 30 * 60_000) {
+    const slot = new Date(t)
+    if (withinRules(slot, now) && !overlaps(slot, busy)) sameDay.push(slot)
+  }
+  if (sameDay.length > 0) {
+    return sameDay
+      .sort((a, b) => Math.abs(a.getTime() - requested.getTime()) - Math.abs(b.getTime() - requested.getTime()))
+      .slice(0, count)
+      .sort((a, b) => a.getTime() - b.getTime())
+  }
+  const from = requested.getTime() > now.getTime() ? requested : now
+  return nextFreeSlots(from, busy, count, now)
+}
+
 // ── Google Calendar (REST; no SDK so the bundle stays small) ─────────────
 
 interface CalendarEnv {
@@ -254,13 +278,12 @@ export async function bookDemo(
       return { kind: 'booked', start, meetLink, message }
     }
 
-    const from = start.getTime() > now.getTime() ? start : now
-    const slots = nextFreeSlots(from, busy, 3, now)
+    const slots = suggestSlots(start, busy, 3, now)
     if (slots.length === 0) return { kind: 'unavailable' }
     const list = slots.map(formatIst).join(', or ')
     const reason = withinRules(start, now)
       ? 'That slot is already taken.'
-      : 'Demos run between 9 am and 6 pm India time.'
+      : 'Demos run from 9 am, and the last one starts at 5:30 pm India time.'
     return { kind: 'alternatives', message: `${reason} I can do ${list}. Which one works for you?` }
   } catch (err) {
     console.error('[demo booking] calendar error:', err instanceof Error ? err.message : err)
