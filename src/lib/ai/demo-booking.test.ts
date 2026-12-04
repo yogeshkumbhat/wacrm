@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   bookDemo,
+  cancelDemo,
+  demoStatusLine,
+  findUpcomingDemo,
+  formatIstRelative,
+  parseCancel,
+  subtractBusy,
   bookingEnabledFor,
   formatIst,
   istToUtc,
@@ -103,7 +109,7 @@ describe('bookDemo against Google Calendar', () => {
     expect(r.kind === 'booked' && r.message).toContain('https://meet.google.com/abc-defg-hij')
     expect(r.kind === 'booked' && r.message).toContain('Friday 4 Dec, 5:00 pm')
     expect(calls.some((u) => u.includes('conferenceDataVersion=1'))).toBe(true)
-    const insert = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.find(([u]) => u.includes('/events'))!
+    const insert = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls.find(([u]) => u.includes('conferenceDataVersion'))!
     expect(JSON.parse(String(insert[1].body)).reminders.overrides[0].method).toBe('email')
   })
 
@@ -112,7 +118,7 @@ describe('bookDemo against Google Calendar', () => {
     const r = await bookDemo({ date: '2026-12-04', hour: 17, minute: 0 }, { name: null, phone: '91' }, { env: ENV, now: NOW })
     expect(r.kind).toBe('alternatives')
     expect(r.kind === 'alternatives' && r.message).toContain('already taken')
-    expect(calls.some((u) => u.includes('/events'))).toBe(false)
+    expect(calls.some((u) => u.includes('conferenceDataVersion'))).toBe(false)
   })
 
   it('explains the hours when asked for 8 pm', async () => {
@@ -132,5 +138,123 @@ describe('bookDemo against Google Calendar', () => {
   it('is unavailable (caller hands off) when the calendar is not configured', async () => {
     const r = await bookDemo({ date: '2026-12-04', hour: 17, minute: 0 }, { name: null, phone: '91' }, { env: {} as NodeJS.ProcessEnv, now: NOW })
     expect(r.kind).toBe('unavailable')
+  })
+})
+
+// ── Cancelling and moving a demo ─────────────────────────────────────────
+// 2026-12-04: a customer wrote "cancel the demo" and the bot replied "I've
+// cancelled the demo for you" with nothing behind it: the Meet event stayed
+// on the calendar. That morning it had also called the same-day demo
+// "tomorrow". The model now sees what is booked and asks the server to act.
+
+describe('cancel marker and relative day', () => {
+  it('parses [[CANCEL]] and never lets it reach the customer', () => {
+    expect(parseCancel('Sure, cancelling it. [[CANCEL]]')).toBe(true)
+    expect(parseCancel('cancel the demo')).toBe(false)
+    expect(stripBooking('Sure. [[CANCEL]]')).toBe('Sure.')
+  })
+  it('labels today and tomorrow in India time', () => {
+    const morning = new Date('2026-12-04T05:44:00Z') // 11:14 IST Friday
+    expect(formatIstRelative(istToUtc('2026-12-04', 16, 30), morning)).toBe('Friday 4 Dec, 4:30 pm (today)')
+    expect(formatIstRelative(istToUtc('2026-12-05', 10, 0), morning)).toBe('Saturday 5 Dec, 10:00 am (tomorrow)')
+    expect(formatIstRelative(istToUtc('2026-12-07', 10, 0), morning)).toBe('Monday 7 Dec, 10:00 am')
+  })
+  it('tells the model what is booked, and that it must not claim actions itself', () => {
+    const morning = new Date('2026-12-04T05:44:00Z')
+    const line = demoStatusLine({ id: 'e', start: istToUtc('2026-12-04', 16, 30), end: istToUtc('2026-12-04', 17, 0), meetLink: null }, morning)
+    expect(line).toContain('Friday 4 Dec, 4:30 pm (today)')
+    expect(line).toContain('[[CANCEL]]')
+    expect(line).toContain('Never say a demo is cancelled')
+    expect(demoStatusLine(null)).toBe('This customer has no demo booked right now.')
+  })
+  it('carves the customer\'s own slot out of busy time', () => {
+    const busy = [{ start: istToUtc('2026-12-04', 16, 0), end: istToUtc('2026-12-04', 17, 30) }]
+    const own = [{ start: istToUtc('2026-12-04', 16, 30), end: istToUtc('2026-12-04', 17, 0) }]
+    expect(subtractBusy(busy, own).map((b) => [formatIst(b.start), formatIst(b.end)])).toEqual([
+      ['Friday 4 Dec, 4:00 pm', 'Friday 4 Dec, 4:30 pm'],
+      ['Friday 4 Dec, 5:00 pm', 'Friday 4 Dec, 5:30 pm'],
+    ])
+  })
+})
+
+describe('cancel and reschedule against Google Calendar', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const PHONE = '919876543210'
+  const event = (id: string, start: string, end: string, phone = PHONE, summary = 'FotoLama demo: Asha') => ({
+    id,
+    summary,
+    description: `Booked by the FotoLama WhatsApp assistant.\nWhatsApp: https://wa.me/${phone}`,
+    hangoutLink: `https://meet.google.com/${id}`,
+    start: { dateTime: start },
+    end: { dateTime: end },
+  })
+
+  function stubCalendar(items: ReturnType<typeof event>[], busy: { start: string; end: string }[] = []) {
+    const log: { method: string; url: string }[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      log.push({ method, url })
+      if (url.includes('oauth2')) return new Response(JSON.stringify({ access_token: 't' }))
+      if (url.includes('freeBusy')) return new Response(JSON.stringify({ calendars: { primary: { busy } } }))
+      if (method === 'DELETE') return new Response(null, { status: 204 })
+      if (method === 'GET') return new Response(JSON.stringify({ items }))
+      return new Response(JSON.stringify({ hangoutLink: 'https://meet.google.com/new-link' }))
+    }))
+    return log
+  }
+  const deletes = (log: { method: string; url: string }[]) =>
+    log.filter((l) => l.method === 'DELETE').map((l) => l.url.split('/').pop())
+
+  it('cancels the booked demo on the calendar, and says when it was', async () => {
+    const log = stubCalendar([event('ev1', '2026-12-04T11:00:00Z', '2026-12-04T11:30:00Z')])
+    const r = await cancelDemo(PHONE, { env: ENV, now: new Date('2026-12-04T05:44:00Z') })
+    expect(r.kind).toBe('cancelled')
+    expect(r.kind === 'cancelled' && r.message).toContain('Friday 4 Dec, 4:30 pm (today)')
+    expect(deletes(log)).toEqual(['ev1'])
+  })
+
+  it('never touches another customer\'s demo or a non-demo event', async () => {
+    const log = stubCalendar([
+      event('other', '2026-12-04T11:00:00Z', '2026-12-04T11:30:00Z', '9198765432109'), // longer number, same prefix
+      event('mine-not-demo', '2026-12-04T11:00:00Z', '2026-12-04T11:30:00Z', PHONE, 'Lunch'),
+    ])
+    const r = await cancelDemo(PHONE, { env: ENV, now: NOW })
+    expect(r.kind).toBe('none')
+    expect(r.kind === 'none' && r.message).toContain("can't see a demo")
+    expect(deletes(log)).toEqual([])
+  })
+
+  it('is unavailable (caller hands off) when Google fails, rather than claiming success', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })))
+    expect((await cancelDemo(PHONE, { env: ENV, now: NOW })).kind).toBe('unavailable')
+    expect(await findUpcomingDemo(PHONE, { env: ENV, now: NOW })).toBe('unavailable')
+    expect((await cancelDemo(PHONE, { env: {} as NodeJS.ProcessEnv, now: NOW })).kind).toBe('unavailable')
+  })
+
+  it('finds the upcoming demo for the prompt', async () => {
+    stubCalendar([event('ev1', '2026-12-04T11:00:00Z', '2026-12-04T11:30:00Z')])
+    const d = await findUpcomingDemo(PHONE, { env: ENV, now: NOW })
+    expect(d !== 'unavailable' && d?.id).toBe('ev1')
+  })
+
+  it('moves a demo: the new slot may overlap the old one, and the old event is deleted', async () => {
+    // Booked 16:30–17:00; asks for 16:45. Its own slot must not count as taken.
+    const log = stubCalendar(
+      [event('old', '2026-12-04T11:00:00Z', '2026-12-04T11:30:00Z')],
+      [{ start: '2026-12-04T11:00:00Z', end: '2026-12-04T11:30:00Z' }],
+    )
+    const r = await bookDemo({ date: '2026-12-04', hour: 16, minute: 45 }, { name: 'Asha', phone: PHONE }, { env: ENV, now: NOW })
+    expect(r.kind).toBe('booked')
+    expect(r.kind === 'booked' && r.message).toContain('moved to Friday 4 Dec, 4:45 pm')
+    expect(deletes(log)).toEqual(['old'])
+  })
+
+  it('asking for the slot already booked re-sends it instead of double-booking', async () => {
+    const log = stubCalendar([event('old', '2026-12-04T11:00:00Z', '2026-12-04T11:30:00Z')])
+    const r = await bookDemo({ date: '2026-12-04', hour: 16, minute: 30 }, { name: 'Asha', phone: PHONE }, { env: ENV, now: NOW })
+    expect(r.kind === 'booked' && r.message).toContain("already booked for Friday 4 Dec, 4:30 pm")
+    expect(r.kind === 'booked' && r.message).toContain('https://meet.google.com/old')
+    expect(log.some((l) => l.method === 'POST' && l.url.includes('/events'))).toBe(false)
+    expect(deletes(log)).toEqual([])
   })
 })

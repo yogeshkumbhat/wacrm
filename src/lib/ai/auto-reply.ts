@@ -11,7 +11,17 @@ import { engineSendText } from '@/lib/flows/meta-send'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
 import { businessDisplayNumber, capReachedMessage } from './reply-cap'
-import { bookDemo, bookingEnabledFor, nowLineForPrompt, parseBooking, stripBooking } from './demo-booking'
+import {
+  bookDemo,
+  bookingEnabledFor,
+  cancelDemo,
+  demoStatusLine,
+  findUpcomingDemo,
+  nowLineForPrompt,
+  parseBooking,
+  parseCancel,
+  stripBooking,
+} from './demo-booking'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -182,6 +192,16 @@ export async function dispatchInboundToAiReply(
     )
 
     const canBook = await bookingEnabledFor(db, accountId)
+    // Who the calendar knows this customer as, and what they have booked,
+    // so the model never claims a booking (or a cancellation) it can't see.
+    let contact: { name: string | null; phone: string | null } | null = null
+    let demoLine = ''
+    if (canBook) {
+      const { data } = await db.from('contacts').select('name, phone').eq('id', contactId).maybeSingle()
+      contact = data ?? null
+      const upcoming = contact?.phone ? await findUpcomingDemo(contact.phone) : 'unavailable'
+      if (upcoming !== 'unavailable') demoLine = demoStatusLine(upcoming)
+    }
     const systemPrompt = [
       buildSystemPrompt({
         userPrompt: config.systemPrompt,
@@ -193,6 +213,7 @@ export async function dispatchInboundToAiReply(
       canBook
         ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos last 30 minutes, any day, starting between 09:00 and 17:30 IST; when you ask for a time, say "between 9 am and 5:30 pm". The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
         : '',
+      demoLine,
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -219,15 +240,34 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
+    // Demo cancel: the model asked the server to cancel this customer's demo.
+    if (canBook && text && parseCancel(text)) {
+      const outcome = await cancelDemo(contact?.phone ?? '')
+      if (outcome.kind !== 'unavailable') {
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId,
+          contactId,
+          text: outcome.message,
+          aiGenerated: true,
+        })
+        if (outcome.kind === 'cancelled') {
+          await db
+            .from('conversations')
+            .update({ ai_handoff_summary: `❌ Demo cancelled by the AI agent: ${outcome.message}` })
+            .eq('id', conversationId)
+        }
+        return
+      }
+      text = stripBooking(text) || 'Let me sort that out with the team and get back to you shortly.'
+      handoff = true
+    }
+
     // Demo booking: the model asked the server to book a slot.
     // Another account's model emitting the marker is stripped, never acted on.
     const booking = canBook && text ? parseBooking(text) : null
     if (booking) {
-      const { data: contact } = await db
-        .from('contacts')
-        .select('name, phone')
-        .eq('id', contactId)
-        .maybeSingle()
       const outcome = await bookDemo(booking, {
         name: contact?.name ?? null,
         phone: contact?.phone ?? '',

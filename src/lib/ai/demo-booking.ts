@@ -19,6 +19,8 @@
  */
 
 export const BOOK_PATTERN = /\[\[BOOK\s+(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})\]\]/
+/** The model asks the server to cancel this customer's upcoming demo. */
+export const CANCEL_PATTERN = /\[\[CANCEL\]\]/
 
 /** India has no daylight saving: a fixed offset is exact. */
 const IST_OFFSET_MIN = 330
@@ -40,7 +42,11 @@ export function parseBooking(text: string): BookingRequest | null {
 }
 
 export function stripBooking(text: string): string {
-  return text.replace(BOOK_PATTERN, '').trim()
+  return text.replace(BOOK_PATTERN, '').replace(CANCEL_PATTERN, '').trim()
+}
+
+export function parseCancel(text: string): boolean {
+  return CANCEL_PATTERN.test(text)
 }
 
 /** IST wall-clock → UTC instant. */
@@ -71,6 +77,18 @@ export function formatIst(at: Date): string {
   return `${WEEKDAYS[p.weekday]} ${d} ${MONTHS[mo - 1]}, ${h12}:${String(p.minute).padStart(2, '0')} ${ampm}`
 }
 
+/**
+ * "Friday 4 Dec, 4:30 pm (today)". The model has no clock of its own and
+ * once told a customer their demo was "tomorrow" on the morning of it.
+ */
+export function formatIstRelative(at: Date, now: Date = new Date()): string {
+  const day = istParts(at).date
+  const today = istParts(now).date
+  const tomorrow = istParts(new Date(now.getTime() + 24 * 60 * 60_000)).date
+  const rel = day === today ? ' (today)' : day === tomorrow ? ' (tomorrow)' : ''
+  return `${formatIst(at)}${rel}`
+}
+
 /** A line for the system prompt so "tomorrow 5pm" resolves correctly. */
 export function nowLineForPrompt(now: Date = new Date()): string {
   const p = istParts(now)
@@ -93,6 +111,24 @@ export interface Busy {
 function overlaps(start: Date, busy: Busy[]): boolean {
   const end = start.getTime() + DEMO_MINUTES * 60_000
   return busy.some((b) => start.getTime() < b.end.getTime() && end > b.start.getTime())
+}
+
+/** Busy time with `free` carved out (the customer's own demo, when moving it). */
+export function subtractBusy(busy: Busy[], free: Busy[]): Busy[] {
+  let out = busy
+  for (const f of free) {
+    const next: Busy[] = []
+    for (const b of out) {
+      if (f.end <= b.start || f.start >= b.end) {
+        next.push(b)
+        continue
+      }
+      if (b.start < f.start) next.push({ start: b.start, end: f.start })
+      if (b.end > f.end) next.push({ start: f.end, end: b.end })
+    }
+    out = next
+  }
+  return out
 }
 
 /** The next `count` free half-hour slots at or after `from`, within the rules. */
@@ -255,6 +291,129 @@ async function createMeetEvent(
   return { meetLink: meet, htmlLink: ev.htmlLink ?? null }
 }
 
+function digitsOf(phone: string): string {
+  return phone.replace(/\D/g, '')
+}
+
+export interface UpcomingDemo {
+  id: string
+  start: Date
+  end: Date
+  meetLink: string | null
+}
+
+/**
+ * The demos this bot booked for this customer that haven't started yet.
+ * Found by the WhatsApp link the booking writes into the description, so
+ * nothing needs storing on our side.
+ */
+async function upcomingDemos(c: CalendarEnv, token: string, phone: string, now: Date): Promise<UpcomingDemo[]> {
+  const digits = digitsOf(phone)
+  if (!digits) return []
+  const url =
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.calendarId)}/events?` +
+    new URLSearchParams({
+      q: digits,
+      timeMin: now.toISOString(),
+      singleEvents: 'true',
+      orderBy: 'startTime',
+      maxResults: '10',
+    })
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) })
+  if (!res.ok) throw new Error(`google events.list ${res.status}`)
+  const data = (await res.json()) as {
+    items?: {
+      id: string
+      status?: string
+      summary?: string
+      description?: string
+      hangoutLink?: string
+      start?: { dateTime?: string }
+      end?: { dateTime?: string }
+    }[]
+  }
+  // `q` is a fuzzy text search: insist on the exact link (91987 must not match 919876).
+  const link = new RegExp(`wa\\.me/${digits}(?!\\d)`)
+  return (data.items ?? [])
+    .filter((e) => e.status !== 'cancelled' && e.summary?.startsWith('FotoLama demo') && link.test(e.description ?? ''))
+    .filter((e) => e.start?.dateTime && e.end?.dateTime)
+    .map((e) => ({
+      id: e.id,
+      start: new Date(e.start!.dateTime!),
+      end: new Date(e.end!.dateTime!),
+      meetLink: e.hangoutLink ?? null,
+    }))
+}
+
+async function deleteEvent(c: CalendarEnv, token: string, id: string): Promise<void> {
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.calendarId)}/events/${encodeURIComponent(id)}`,
+    { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) },
+  )
+  // 410: already deleted. Either way it is off the calendar.
+  if (!res.ok && res.status !== 410) throw new Error(`google events.delete ${res.status}`)
+}
+
+/**
+ * The customer's next booked demo, for the system prompt, so the model
+ * knows what exists before it talks about it. null = none booked;
+ * 'unavailable' = calendar off or failing (say nothing either way).
+ */
+export async function findUpcomingDemo(
+  phone: string,
+  opts: { env?: NodeJS.ProcessEnv; now?: Date } = {},
+): Promise<UpcomingDemo | null | 'unavailable'> {
+  const c = calendarEnv(opts.env)
+  if (!c) return 'unavailable'
+  try {
+    const token = await accessToken(c)
+    return (await upcomingDemos(c, token, phone, opts.now ?? new Date()))[0] ?? null
+  } catch (err) {
+    console.error('[demo booking] lookup error:', err instanceof Error ? err.message : err)
+    return 'unavailable'
+  }
+}
+
+/** A line for the system prompt describing what this customer has booked. */
+export function demoStatusLine(demo: UpcomingDemo | null, now: Date = new Date()): string {
+  const rules =
+    'To cancel it, end your message with [[CANCEL]]. To move it, agree the new time and use [[BOOK ...]]: the system moves the existing booking. Never say a demo is cancelled, moved or booked yourself, the system confirms it.'
+  return demo
+    ? `This customer has a demo booked for ${formatIstRelative(demo.start, now)} India time. ${rules}`
+    : 'This customer has no demo booked right now.'
+}
+
+export type CancelOutcome =
+  | { kind: 'cancelled'; start: Date; message: string }
+  | { kind: 'none'; message: string }
+  | { kind: 'unavailable' } // caller hands off
+
+/** Cancel every upcoming demo this bot booked for the customer. Never throws. */
+export async function cancelDemo(
+  phone: string,
+  opts: { env?: NodeJS.ProcessEnv; now?: Date } = {},
+): Promise<CancelOutcome> {
+  const c = calendarEnv(opts.env)
+  if (!c) return { kind: 'unavailable' }
+  const now = opts.now ?? new Date()
+  try {
+    const token = await accessToken(c)
+    const demos = await upcomingDemos(c, token, phone, now)
+    if (demos.length === 0) {
+      return { kind: 'none', message: "I can't see a demo booked for you right now. Want me to set one up?" }
+    }
+    for (const d of demos) await deleteEvent(c, token, d.id)
+    return {
+      kind: 'cancelled',
+      start: demos[0].start,
+      message: `Done, I've cancelled your demo for ${formatIstRelative(demos[0].start, now)}. Whenever you want another time, just tell me.`,
+    }
+  } catch (err) {
+    console.error('[demo booking] cancel error:', err instanceof Error ? err.message : err)
+    return { kind: 'unavailable' }
+  }
+}
+
 export type BookingOutcome =
   | { kind: 'booked'; start: Date; meetLink: string | null; message: string }
   | { kind: 'alternatives'; message: string }
@@ -277,7 +436,18 @@ export async function bookDemo(
   try {
     const token = await accessToken(c)
     const horizonEnd = new Date(Math.max(start.getTime(), now.getTime()) + 8 * 24 * 60 * 60_000)
-    const busy = await busyBetween(c, token, now, horizonEnd)
+    // A customer who already has a demo is MOVING it: their own slot is
+    // not "taken", and the old event goes once the new one exists.
+    const existing = await upcomingDemos(c, token, who.phone, now)
+    const same = existing.find((d) => d.start.getTime() === start.getTime())
+    if (same) {
+      const when = formatIst(start)
+      const message = same.meetLink
+        ? `You're already booked for ${when} (India time). Here's the Google Meet link: ${same.meetLink}`
+        : `You're already booked for ${when} (India time).`
+      return { kind: 'booked', start, meetLink: same.meetLink, message }
+    }
+    const busy = subtractBusy(await busyBetween(c, token, now, horizonEnd), existing)
 
     if (withinRules(start, now) && !overlaps(start, busy)) {
       const label = who.name ? `${who.name} (${who.phone})` : who.phone
@@ -289,10 +459,12 @@ export async function bookDemo(
         `Booked by the FotoLama WhatsApp assistant.\nCustomer: ${label}\nWhatsApp: https://wa.me/${who.phone.replace(/\D/g, '')}`,
         now,
       )
+      for (const d of existing) await deleteEvent(c, token, d.id)
       const when = formatIst(start)
+      const verb = existing.length > 0 ? 'moved to' : 'booked for'
       const message = meetLink
-        ? `Done, your demo is booked for ${when} (India time). Here's the Google Meet link: ${meetLink}`
-        : `Done, your demo is booked for ${when} (India time). The team will share the call link shortly.`
+        ? `Done, your demo is ${verb} ${when} (India time). Here's the Google Meet link: ${meetLink}`
+        : `Done, your demo is ${verb} ${when} (India time). The team will share the call link shortly.`
       return { kind: 'booked', start, meetLink, message }
     }
 
