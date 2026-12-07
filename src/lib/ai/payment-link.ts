@@ -30,6 +30,8 @@ export interface PayLinkRequest {
   title: string
   /** What the bot quoted. The site prices the trip itself and ignores this for money. */
   total: number
+  /** The route as agreed in the chat, changes included, for the team. */
+  plan: string
 }
 
 export interface PayLinkResult {
@@ -72,6 +74,7 @@ export function parsePayLink(text: string): PayLinkRequest | null {
     style: (style === 'comfort' || style === 'classic' || style === 'premium' ? style : '') as PayLinkRequest['style'],
     title: String(raw.title ?? '').trim(),
     total: num(raw.total),
+    plan: String(raw.plan ?? '').trim().slice(0, 1500),
   }
   const ok =
     req.name.length >= 2 &&
@@ -115,6 +118,7 @@ export async function requestPayLink(
       numChildren: req.children,
       numInfants: req.infants,
       totalInr: req.total > 0 ? req.total : undefined,
+      itinerarySummary: req.plan || undefined,
       conversationRef: ctx.conversationId,
     }),
     signal: AbortSignal.timeout(15_000),
@@ -140,5 +144,5 @@ export function payLinkMessage(r: PayLinkResult): string {
 /** Prompt lines teaching the model the marker. Only for an enabled account. */
 export const PAYLINK_PROMPT =
   'Payment links are automatic. When the customer agrees to book and you know their full name and email (ask for both in one message if missing), and the destination, start date, nights, travellers, hotel style and trip total from this chat, end your message with ' +
-  '[[PAYLINK {"name":"Full Name","email":"name@example.com","start":"YYYY-MM-DD","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D, Comfort","total":180000}]] ' +
-  'using the trip total you quoted (a plain number of rupees). The system creates the booking and adds the secure payment link for the advance to your message itself, so do not write any link, amount to pay or bank details yourself; just say you are sharing the payment link to confirm the booking. If the start date or year is unclear, ask first.'
+  '[[PAYLINK {"name":"Full Name","email":"name@example.com","start":"YYYY-MM-DD","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D, Comfort","total":180000,"plan":"Kandy 2N, Yala 1N, Mirissa 2N, Bentota 3N; Day 3 by train to Ella"}]] ' +
+  'using the trip total you quoted (a plain number of rupees) and, in plan, the route night by night as finally agreed with any changes they asked for. The system creates the booking and adds the secure payment link for the advance to your message itself, so do not write any link, amount to pay or bank details yourself; just say you are sharing the payment link to confirm the booking. If the start date or year is unclear, ask first.'

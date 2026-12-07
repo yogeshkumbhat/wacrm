@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { parsePayLink, payLinkEnabledFor, payLinkMessage, requestPayLink, stripPayLink } from './payment-link'
 
 const MARK =
-  '[[PAYLINK {"name":"Yogesh K","email":"y@example.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D, Comfort","total":180000}]]'
+  '[[PAYLINK {"name":"Yogesh K","email":"y@example.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D, Comfort","total":180000,"plan":"Kandy 2N, Ella 1N, Yala 1N, Mirissa 2N, Bentota 2N"}]]'
 
 describe('payment link marker', () => {
   it('parses a full marker and strips it', () => {
@@ -45,7 +45,7 @@ describe('payment link marker', () => {
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://s/api/bot/payment-link')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sec')
-    expect(JSON.parse(init.body as string)).toMatchObject({ customerPhone: '919557660832', numInfants: 1, hotelStyle: 'comfort', conversationRef: 'c1' })
+    expect(JSON.parse(init.body as string)).toMatchObject({ customerPhone: '919557660832', numInfants: 1, hotelStyle: 'comfort', conversationRef: 'c1', itinerarySummary: 'Kandy 2N, Ella 1N, Yala 1N, Mirissa 2N, Bentota 2N' })
   })
 
   it('throws when the site refuses', async () => {
