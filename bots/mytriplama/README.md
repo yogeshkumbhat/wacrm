@@ -92,3 +92,22 @@ dropped. Code deploys for the bot go to `wacrm-fotolama` too.
 - Hinglish was answered in English until a Hinglish example was added.
 - The model forgot to hand off until the prompt said "use the handoff
   marker in that same message".
+
+## Payment links and plan changes (2026-12-07, live in production)
+
+- **Changes like an agent.** The prompt's CHANGING THE PLAN section holds the Sri Lanka loop,
+  drive times and the reprice rules (same nights = same price; each night added or removed
+  is Rs 8,000 / 11,000 / 19,000 per person by style). Cases for day swaps, adding Sigiriya,
+  dropping Yala and the train to Ella are in `cases.json`.
+- **Booking.** When the customer agrees, the bot asks for name and email, then emits
+  `[[PAYLINK {...,"plan":"..."}]]`. wacrm-fotolama (`src/lib/ai/payment-link.ts`) posts it to
+  `https://mytriplama.com/api/bot/payment-link`, which **prices the trip itself**
+  (`apps/web/src/lib/bot-booking.ts`, the model's total is ignored), opens a booking flagged
+  `[WhatsApp bot]` with the agreed plan in its notes, and returns a 7-day Razorpay link for a
+  25% advance (`BOT_ADVANCE_PERCENT`). Same phone and start date within 48h reuses the link.
+- **Config.** `/var/www/wacrm-fotolama/.env`: `PAYLINK_ACCOUNT_ID`, `PAYLINK_API_URL`,
+  `PAYLINK_API_SECRET`. The site's `apps/web/.env` (not the repo root `.env`) holds the same
+  value as `BOT_API_SECRET`; staging has its own secret. Point `PAYLINK_API_URL` at
+  `https://stagetrois.mytriplama.com/...` to test with Razorpay test keys.
+- **Changing prices** means editing both `pricing.md`/the prompt's PRICES and
+  `SRI_LANKA_PRICING` in the site, or the bot and the payment link will disagree.
