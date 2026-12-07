@@ -22,6 +22,9 @@ Tone: humble, polite, to the point, gently salesy.
 | `cases.json` | sample chats with what we expect, the regression set |
 | `simulate.ts` | runs every case through the live code path, sends nothing |
 | `apply-prompt.sh` | pushes `system-prompt.txt` to production (prompt only) |
+| `pricing.md` | how the per-style price ranges were worked out from the rate sheet |
+| `proposal/render.py` | makes the designed proposal PDF (any style, dates, guests, price) |
+| `proposal/sri-lanka-8n9d.template.html` | the design it fills in (images embedded) |
 
 ## Tuning loop (do this, not edits in the CRM settings page)
 
@@ -37,6 +40,22 @@ bash bots/mytriplama/apply-prompt.sh --yes    # live on the next message, no dep
 The repo file is the source of truth: if someone edits the prompt in the
 CRM's AI settings page, copy it back here, or the next `apply-prompt.sh`
 overwrites it. The Gemini key is not in git; ask the owner for it.
+
+## Proposal PDFs
+
+```bash
+# a personalised one, to send by hand from the CRM
+python3 bots/mytriplama/proposal/render.py --style comfort \
+  --dates "25 Dec 2026 to 2 Jan 2027" --adults 2 --infants 1 \
+  --price-pp 90000 --name "Customer name" --out ~/Desktop/proposal.pdf
+```
+
+The bot links one generic PDF per style (8N/9D, no price page), hosted in the
+public `flow-media` bucket under `mytriplama/`, URLs in the prompt's PROPOSAL PDFS.
+After changing the design or itinerary, re-render those three with
+`--dates "Nov 2026 to Apr 2027"` and re-upload (same file names, upsert).
+The bot can only send text today, so it links them; sending a personalised PDF
+as a WhatsApp attachment by itself needs server-side rendering in code.
 
 ## How it is wired (code)
 
