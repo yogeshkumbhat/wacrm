@@ -338,7 +338,44 @@
       ],
       [
         "user",
-        "Classic. Please go ahead and book"
+        "Yes, please hold these hotels and book it"
+      ]
+    ]
+  },
+  {
+    "name": "final for comfort",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "sends itinerary with Comfort hotels + Rs 90,000 pp / Rs 1,80,000 total, asks to hold hotels; NO handoff",
+    "messages": [
+      [
+        "user",
+        "Wanted to book a package for srilanka"
+      ],
+      [
+        "assistant",
+        "Lovely! Could you please share your travel month and how many people are travelling?"
+      ],
+      [
+        "user",
+        "25th dec me my wife and my baby"
+      ],
+      [
+        "assistant",
+        "For a family with a little one, 8 nights / 9 days is a relaxed pace. Which hotel style do you prefer?"
+      ],
+      [
+        "user",
+        "Whats the budget each hotel style?"
+      ],
+      [
+        "assistant",
+        "For 8 nights in late December, approx per person, 2 sharing: Comfort Rs 75,000 to 90,000, Classic Rs 1,00,000 to 1,25,000, Premium Rs 1,60,000 to 2,10,000. Which style would you like to go ahead with?"
+      ],
+      [
+        "user",
+        "Give me final pricing and itinerary for comfort"
       ]
     ]
   }
