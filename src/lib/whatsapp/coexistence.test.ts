@@ -145,7 +145,7 @@ describe('coexistence webhook fields', () => {
 
   it('keeps media threads readable without fetching bytes', () => {
     expect(textOf({ id: 'x', from: '1', timestamp: '1', type: 'image', image: { caption: 'haldi' } })).toBe('haldi')
-    expect(textOf({ id: 'x', from: '1', timestamp: '1', type: 'audio' })).toBe('[audio]')
+    expect(textOf({ id: 'x', from: '1', timestamp: '1', type: 'audio' })).toBe('Voice note')
     expect(contentTypeOf('sticker')).toBe('image')
     expect(contentTypeOf('reaction')).toBe('text')
   })

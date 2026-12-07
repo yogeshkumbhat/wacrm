@@ -4,6 +4,8 @@ import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { normalizePhone } from '@/lib/whatsapp/phone-utils'
+import { placeholderText, type MetaMessageError } from '@/lib/whatsapp/placeholder'
+import { applyEditOrRevoke, type CoexMessage } from '@/lib/whatsapp/coexistence'
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature'
@@ -77,6 +79,10 @@ interface WhatsAppMessage {
   button?: { text?: string; payload?: string }
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string }
+  /** type 'unsupported' carries why in errors[] (e.g. 131051, 131060). */
+  errors?: MetaMessageError[]
+  edit?: CoexMessage['edit']
+  revoke?: CoexMessage['revoke']
 }
 
 interface WhatsAppWebhookEntry {
@@ -666,6 +672,16 @@ async function processMessage(
     return
   }
 
+  // A customer editing or deleting a message changes the one already in
+  // the thread. Only when that original never reached us does it fall
+  // through and get stored as a message of its own.
+  if (
+    (message.type === 'edit' || message.type === 'revoke') &&
+    (await applyEditOrRevoke(supabaseAdmin(), conversation.id, message))
+  ) {
+    return
+  }
+
   // Parse message content based on type
   const { contentText, mediaUrl, mediaType, interactiveReplyId } =
     await parseMessageContent(
@@ -787,7 +803,7 @@ async function processMessage(
     'bump_conversation_on_inbound',
     {
       p_conversation_id: conversation.id,
-      p_last_message_text: contentText || `[${message.type}]`,
+      p_last_message_text: contentText || placeholderText(message.type, message.errors),
     }
   )
 
@@ -1156,7 +1172,7 @@ async function parseMessageContent(
     default:
       return {
         ...empty,
-        contentText: `[Unsupported message type: ${message.type}]`,
+        contentText: placeholderText(message.type, message.errors),
       }
   }
 }

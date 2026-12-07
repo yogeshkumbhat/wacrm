@@ -21,6 +21,7 @@
  */
 
 import { tagPersonal } from '@/lib/ai/audience'
+import { placeholderText, DELETED_TEXT, type MetaMessageError } from './placeholder'
 
 export const COEXISTENCE_FIELDS = new Set([
   'smb_message_echoes',
@@ -45,6 +46,10 @@ export interface CoexMessage {
   document?: { caption?: string; filename?: string }
   location?: { name?: string; address?: string }
   history_context?: { status?: string }
+  errors?: MetaMessageError[]
+  /** An edit carries the new content as a nested message, keyed by its type. */
+  edit?: { original_message_id?: string; message?: Omit<CoexMessage, 'id' | 'from' | 'timestamp'> & { type: string } }
+  revoke?: { original_message_id?: string }
 }
 
 export interface CoexValue {
@@ -101,11 +106,46 @@ export function contentTypeOf(type: string): string {
  *  readable, and the phone still holds the original. */
 export function textOf(m: CoexMessage): string {
   if (m.text?.body) return m.text.body
+  if (m.type === 'edit' && m.edit?.message) {
+    return textOf({ id: m.id, from: m.from, timestamp: m.timestamp, ...m.edit.message })
+  }
   const caption = m.image?.caption ?? m.video?.caption ?? m.document?.caption
   if (caption) return caption
   if (m.document?.filename) return `[document] ${m.document.filename}`
   if (m.location) return `[location] ${m.location.name ?? m.location.address ?? ''}`.trim()
-  return `[${m.type}]`
+  return placeholderText(m.type, m.errors)
+}
+
+/**
+ * Edits and deletes change a message that is already in the thread; they
+ * are not new messages. Returns true when the change was applied (or the
+ * original is not ours to change), false when the caller should store it
+ * as a message after all because the original never reached the CRM.
+ */
+export async function applyEditOrRevoke(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any,
+  conversationId: string,
+  m: Pick<CoexMessage, 'type' | 'edit' | 'revoke'>,
+): Promise<boolean> {
+  const originalId = m.type === 'edit' ? m.edit?.original_message_id : m.revoke?.original_message_id
+  if (!originalId) return false
+  const nested = m.edit?.message
+  const text = m.type === 'edit'
+    ? (nested ? textOf({ id: originalId, from: '', timestamp: '0', ...nested }) : null)
+    : DELETED_TEXT
+  if (!text) return false
+  const { data, error } = await db
+    .from('messages')
+    .update({ content_text: text })
+    .eq('conversation_id', conversationId)
+    .eq('message_id', originalId)
+    .select('id')
+  if (error) {
+    console.error('[coexistence] edit/revoke update failed:', originalId, error)
+    return false
+  }
+  return Array.isArray(data) && data.length > 0
 }
 
 function isoOf(ts: string): string {
@@ -163,6 +203,7 @@ export async function handleMessageEchoes(deps: CoexDeps, value: CoexValue): Pro
     if (!m.to) continue
     const t = await resolveThread(deps, m.to)
     if (!t) continue
+    if ((m.type === 'edit' || m.type === 'revoke') && (await applyEditOrRevoke(deps.db, t.conversationId, m))) continue
     const first = await insertMessage(deps, t.conversationId, m, 'agent')
     if (!first) continue
     stored++
@@ -204,6 +245,7 @@ export async function handleHistory(
       await (deps.tagPersonal ?? tagPersonal)(deps.db, deps.accountId, deps.configOwnerUserId, t.contactId)
       let latest: CoexMessage | null = null
       for (const m of thread.messages ?? []) {
+        if ((m.type === 'edit' || m.type === 'revoke') && (await applyEditOrRevoke(deps.db, t.conversationId, m))) continue
         const fromBiz = biz !== '' && deps.normalizePhone(m.from || '') === biz
         if (await insertMessage(deps, t.conversationId, m, fromBiz ? 'agent' : 'customer')) stored++
         if (!latest || parseInt(m.timestamp, 10) > parseInt(latest.timestamp, 10)) latest = m
