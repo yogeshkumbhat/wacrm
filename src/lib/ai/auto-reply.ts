@@ -17,6 +17,14 @@ import {
   stripTagMarkers,
   tagPromptLines,
 } from './contact-tags'
+import {
+  PAYLINK_PROMPT,
+  parsePayLink,
+  payLinkEnabledFor,
+  payLinkMessage,
+  requestPayLink,
+  stripPayLink,
+} from './payment-link'
 import { businessDisplayNumber, capReachedMessage } from './reply-cap'
 import {
   bookDemo,
@@ -212,6 +220,7 @@ export async function dispatchInboundToAiReply(
     // Customer / vendor (or whatever tags the account keeps): the model
     // may sort the person into one. Best-effort, never blocks a reply.
     const tagState = await loadContactTagState(db, accountId, contactId).catch(() => null)
+    const canPay = payLinkEnabledFor(accountId)
     const systemPrompt = [
       buildSystemPrompt({
         userPrompt: config.systemPrompt,
@@ -225,6 +234,7 @@ export async function dispatchInboundToAiReply(
         : '',
       demoLine,
       tagState ? tagPromptLines(tagState) : '',
+      canPay ? PAYLINK_PROMPT : '',
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -259,6 +269,37 @@ export async function dispatchInboundToAiReply(
       model: config.model,
       usage,
     })
+
+    // Payment link: the customer agreed to book. The business's site opens the
+    // booking and a Razorpay link for the advance; we send it with the reply.
+    // Another account's model emitting the marker is stripped, never acted on.
+    const payReq = text ? parsePayLink(text) : null
+    if (text && text.includes('[[PAYLINK')) text = stripPayLink(text)
+    if (canPay && payReq) {
+      try {
+        const { data: who } = await db.from('contacts').select('phone').eq('id', contactId).maybeSingle()
+        const link = await requestPayLink(payReq, { phone: who?.phone ?? '', conversationId })
+        await engineSendText({
+          accountId,
+          userId: configOwnerUserId,
+          conversationId,
+          contactId,
+          text: [text, payLinkMessage(link)].filter(Boolean).join('\n\n'),
+          aiGenerated: true,
+        })
+        await db
+          .from('conversations')
+          .update({
+            ai_handoff_summary: `💳 Payment link sent by the AI agent: ${link.bookingCode}, Rs ${link.amountInr} advance of Rs ${link.totalInr}.`,
+          })
+          .eq('id', conversationId)
+        return
+      } catch (err) {
+        console.error('[ai auto-reply] payment link failed:', err)
+        text = text || 'Thank you! Let me get the payment link from our team and share it here shortly.'
+        handoff = true
+      }
+    }
 
     // Demo cancel: the model asked the server to cancel this customer's demo.
     if (canBook && text && parseCancel(text)) {

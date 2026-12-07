@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   engineSendText: vi.fn(),
   aiAudienceDecision: vi.fn(),
   applyTagMarkers: vi.fn(),
+  requestPayLink: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -40,6 +41,11 @@ vi.mock('./demo-booking', async (orig) => ({
 vi.mock('./reply-cap', async (orig) => ({
   ...(await orig<typeof import('./reply-cap')>()),
   businessDisplayNumber: async () => '+91 92253 49113',
+}))
+vi.mock('./payment-link', async (orig) => ({
+  ...(await orig<typeof import('./payment-link')>()),
+  payLinkEnabledFor: (id: string) => id === 'acct-1',
+  requestPayLink: h.requestPayLink,
 }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
@@ -314,5 +320,32 @@ describe('handoff with a holding line', () => {
     expect(h.engineSendText).toHaveBeenCalledWith(
       expect.objectContaining({ text: 'Our partnerships team will call you.' }),
     )
+  })
+
+  it('sends the payment link from a [[PAYLINK]] marker and keeps the bot on', async () => {
+    h.requestPayLink.mockResolvedValue({ bookingCode: 'WR-1', amountInr: 45000, totalInr: 180000, url: 'https://s/pay/t', reused: false })
+    h.generateReply.mockResolvedValue({
+      text: 'Wonderful, sharing your payment link. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D","total":180000}]]',
+      handoff: false,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.requestPayLink).toHaveBeenCalled()
+    const sent = h.engineSendText.mock.calls[0][0].text as string
+    expect(sent).toContain('Wonderful, sharing your payment link.')
+    expect(sent).toContain('https://s/pay/t')
+    expect(sent).not.toContain('[[PAYLINK')
+    expect(h.state.updatePayload).toMatchObject({ ai_handoff_summary: expect.stringContaining('WR-1') })
+    expect(h.state.updatePayload).not.toHaveProperty('ai_autoreply_disabled')
+  })
+
+  it('hands off with a holding line when the site cannot make the link', async () => {
+    h.requestPayLink.mockRejectedValue(new Error('payment link request failed: 500'))
+    h.generateReply.mockResolvedValue({
+      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":0,"title":"Sri Lanka 8N/9D","total":180000}]]',
+      handoff: false,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.engineSendText.mock.calls[0][0].text).toBe('Sharing the link now.')
   })
 })
