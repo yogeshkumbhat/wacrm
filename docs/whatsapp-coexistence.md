@@ -7,6 +7,28 @@ the one-time `history` backfill (no automations, no AI) and contact
 +91 92253 49113 was onboarded through the hosted Embedded Signup. The
 sections below are the original readiness notes.
 
+**2026-12-07: history is now requested, not just received.** Meta sends
+contacts and chat history only after the tech provider calls
+`POST /{phone_number_id}/smb_app_data` (`sync_type` `smb_app_state_sync`,
+then `history`), once per number and only within 24 hours of onboarding.
+Nothing called it before, so no history could ever arrive. Saving a number
+in Settings → WhatsApp now fires both (`requestCoexistenceSync` in
+`meta-api.ts`, step 3 of `api/whatsapp/config` POST); a refusal is logged,
+not fatal, because an ordinary Cloud API number is always refused.
+
+**Second Coexistence number: MyTripLama, +91 63608 48348** (phone number ID
+`316743271521803`, WABA `307867399075592`, owned by the WANDER 'N' BELONG
+portfolio). Onboarded through FotoLama's Embedded Signup, so FotoLama is its
+one allowed partner and the webhook arrives at crm.fotolama.com; the shared
+Supabase routes it by phone number ID to the **Mytriplama** account
+(`cf50fac1-…`). The WABA is assigned to system user `Fotolama-crm`; its
+never-expiring token for app `fotolama-wp-automation` is what the Mytriplama
+workspace stores. Measured on the day: config `connected`, both syncs
+accepted, then 321 conversations, 1,800 contacts and 1,638 messages back to
+2026-06-14, still growing.
+
+The same never-register rule below applies to this number.
+
 ## The blocker
 
 Meta's own page for this flow —
