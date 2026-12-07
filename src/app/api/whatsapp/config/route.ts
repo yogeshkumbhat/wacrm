@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import {
   registerPhoneNumber,
+  requestCoexistenceSync,
   subscribeWabaToApp,
   verifyPhoneNumber,
 } from '@/lib/whatsapp/meta-api'
@@ -347,6 +348,26 @@ export async function POST(request: Request) {
         // Subscription failures are rare once the App has the right
         // permissions; we don't block save on them — the diagnostic
         // endpoint surfaces this state too.
+      }
+    }
+
+    // Step 3: for a WhatsApp Business App number (Coexistence), ask
+    // Meta to send the phone's contacts and chat history. Meta takes
+    // this once, within 24 hours of onboarding; for an ordinary Cloud
+    // API number it refuses, which is expected and only logged.
+    if (subscribedAppsAt) {
+      for (const syncType of ['smb_app_state_sync', 'history'] as const) {
+        try {
+          const requestId = await requestCoexistenceSync({
+            phoneNumberId: phone_number_id,
+            accessToken: access_token,
+            syncType,
+          })
+          console.log(`[coexistence] ${syncType} sync requested`, requestId ?? '')
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err)
+          console.warn(`[coexistence] ${syncType} sync not started:`, message)
+        }
       }
     }
 

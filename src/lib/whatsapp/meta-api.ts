@@ -183,6 +183,46 @@ export async function subscribeWabaToApp(
   }
 }
 
+export type CoexistenceSyncType = 'smb_app_state_sync' | 'history'
+
+export interface RequestCoexistenceSyncArgs {
+  phoneNumberId: string
+  accessToken: string
+  syncType: CoexistenceSyncType
+}
+
+/**
+ * Ask Meta to start a Coexistence sync for a WhatsApp Business App
+ * number: `smb_app_state_sync` sends the phone's contacts, `history`
+ * sends up to 180 days of past chats (only if the business agreed to
+ * share history during Embedded Signup).
+ *
+ * Without this call Meta sends neither, however long the webhook
+ * waits. Meta accepts it only within 24 hours of onboarding and only
+ * once per number; after that the business has to onboard again, so
+ * the connect flow fires it on the first save. Contacts first, per
+ * Meta's onboarding guide, so history threads land on known contacts.
+ * Returns Meta's request id, which the history webhooks echo back.
+ */
+export async function requestCoexistenceSync(
+  args: RequestCoexistenceSyncArgs
+): Promise<string | null> {
+  const { phoneNumberId, accessToken, syncType } = args
+  const response = await fetch(`${META_API_BASE}/${phoneNumberId}/smb_app_data`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ messaging_product: 'whatsapp', sync_type: syncType }),
+  })
+  if (!response.ok) {
+    await throwMetaError(response, `Meta API error: ${response.status}`)
+  }
+  const body = (await response.json().catch(() => ({}))) as { request_id?: string }
+  return body.request_id ?? null
+}
+
 export interface GetSubscribedAppsArgs {
   wabaId: string
   accessToken: string
