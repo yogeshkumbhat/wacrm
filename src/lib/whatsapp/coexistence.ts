@@ -33,6 +33,12 @@ export function isCoexistenceField(field: string): boolean {
   return COEXISTENCE_FIELDS.has(field)
 }
 
+/** Meta's media handle. Echoes carry one; history only for the last 14 days. */
+export interface CoexMedia {
+  id?: string
+  mime_type?: string
+}
+
 /** A message as it appears inside an echo or a history thread. */
 export interface CoexMessage {
   id: string
@@ -41,9 +47,11 @@ export interface CoexMessage {
   timestamp: string
   type: string
   text?: { body: string }
-  image?: { caption?: string }
-  video?: { caption?: string }
-  document?: { caption?: string; filename?: string }
+  image?: CoexMedia & { caption?: string }
+  video?: CoexMedia & { caption?: string }
+  document?: CoexMedia & { caption?: string; filename?: string }
+  audio?: CoexMedia
+  sticker?: CoexMedia
   location?: { name?: string; address?: string }
   history_context?: { status?: string }
   errors?: MetaMessageError[]
@@ -83,6 +91,11 @@ export interface CoexDeps {
   ) => Promise<{ contact: { id: string; name?: string | null } } | null>
   /** Injected in tests; defaults to the real `tagPersonal`. */
   tagPersonal?: (db: unknown, accountId: string, ownerUserId: string, contactId: string) => Promise<void>
+  /**
+   * Download a media id into the CRM's storage and return the URL to show.
+   * Optional so tests and callers without a token still store the text.
+   */
+  fetchMedia?: (media: { id: string; mimeType?: string | null; fileName?: string | null; timestamp?: string }) => Promise<string | null>
   findOrCreateConversation: (
     accountId: string,
     ownerUserId: string,
@@ -153,21 +166,54 @@ function isoOf(ts: string): string {
   return Number.isFinite(n) ? new Date(n * 1000).toISOString() : new Date().toISOString()
 }
 
-/** Insert one message idempotently. Returns true only on a first insert. */
+/** Texts that stand in for content WhatsApp did not send: the raw
+ *  `[type]` markers stored before placeholder.ts, and its labels. A row
+ *  holding one is replaced when the real message turns up later. */
+const REPLACEABLE_TEXTS = [
+  '[errors]', '[media_placeholder]', '[unsupported]',
+  placeholderText('errors'), placeholderText('media_placeholder'),
+]
+
+function mediaOf(m: CoexMessage): { media: CoexMedia; fileName?: string } | null {
+  const media = m.image ?? m.video ?? m.document ?? m.audio ?? m.sticker
+  if (!media?.id) return null
+  return { media, fileName: m.document?.filename }
+}
+
+/**
+ * Insert one message idempotently. Returns true on a first insert, or when
+ * it filled in a row that so far held only a placeholder (history re-sent,
+ * or a file Meta shared after the text).
+ */
 async function insertMessage(
   deps: CoexDeps,
   conversationId: string,
   m: CoexMessage,
   senderType: 'agent' | 'customer',
 ): Promise<boolean> {
+  const found = mediaOf(m)
+  let mediaUrl: string | null = null
+  if (found && deps.fetchMedia) {
+    try {
+      mediaUrl = await deps.fetchMedia({
+        id: found.media.id!, mimeType: found.media.mime_type, fileName: found.fileName, timestamp: m.timestamp,
+      })
+    } catch (err) {
+      console.error('[coexistence] media fetch failed:', m.id, err)
+    }
+  }
+  const content = {
+    content_type: contentTypeOf(m.type),
+    content_text: textOf(m),
+    ...(mediaUrl ? { media_url: mediaUrl, media_type: found?.media.mime_type ?? null } : {}),
+  }
   const { data, error } = await deps.db
     .from('messages')
     .upsert(
       {
         conversation_id: conversationId,
         sender_type: senderType,
-        content_type: contentTypeOf(m.type),
-        content_text: textOf(m),
+        ...content,
         message_id: m.id,
         status: senderType === 'agent' ? 'sent' : 'delivered',
         created_at: isoOf(m.timestamp),
@@ -179,7 +225,22 @@ async function insertMessage(
     console.error('[coexistence] message insert failed:', m.id, error)
     return false
   }
-  return Array.isArray(data) && data.length > 0
+  if (Array.isArray(data) && data.length > 0) return true
+
+  // Already stored. Overwrite only a placeholder, never real content.
+  if (m.type === 'errors' || m.type === 'media_placeholder') return false
+  const { data: filled, error: fillError } = await deps.db
+    .from('messages')
+    .update(content)
+    .eq('conversation_id', conversationId)
+    .eq('message_id', m.id)
+    .in('content_text', REPLACEABLE_TEXTS)
+    .select('id')
+  if (fillError) {
+    console.error('[coexistence] placeholder fill failed:', m.id, fillError)
+    return false
+  }
+  return Array.isArray(filled) && filled.length > 0
 }
 
 async function resolveThread(deps: CoexDeps, customerPhone: string, name = '') {

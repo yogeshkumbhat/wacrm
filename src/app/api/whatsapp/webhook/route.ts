@@ -348,19 +348,47 @@ async function handleCoexistenceWebhookChange(field: string, value: CoexValue) {
   if (!phoneNumberId) return
   const { data: rows, error } = await supabaseAdmin()
     .from('whatsapp_config')
-    .select('account_id, user_id')
+    .select('account_id, user_id, access_token, mirror_inbound_media')
     .eq('phone_number_id', phoneNumberId)
   if (error || !rows || rows.length !== 1) {
     console.error('[coexistence] no single config for phone_number_id:', phoneNumberId, error ?? rows?.length)
     return
   }
+  const config = rows[0]
+  let accessToken: string | null = null
+  try {
+    accessToken = config.access_token ? decrypt(config.access_token) : null
+  } catch (err) {
+    console.error('[coexistence] token unreadable, storing text only:', err)
+  }
+  // Files the team sends from the phone (echoes) and recent history media
+  // are mirrored like a customer's, so the CRM thread shows the file, not
+  // a label. Without a token or with mirroring off, text is still stored.
+  const fetchMedia = accessToken && config.mirror_inbound_media !== false
+    ? async (media: { id: string; mimeType?: string | null; fileName?: string | null; timestamp?: string }) => {
+        const info = await getMediaUrl({ mediaId: media.id, accessToken: accessToken! })
+        const mirrored = await mirrorInboundMedia({
+          storage: supabaseAdmin().storage,
+          accountId: config.account_id,
+          mediaId: media.id,
+          downloadUrl: info.url,
+          accessToken: accessToken!,
+          mimeType: info.mimeType ?? media.mimeType,
+          fileSize: info.fileSize,
+          fileName: media.fileName,
+          messageTimestamp: media.timestamp,
+        })
+        return mirrored ?? `/api/whatsapp/media/${media.id}`
+      }
+    : undefined
   const stored = await handleCoexistenceChange(field, {
     db: supabaseAdmin(),
-    accountId: rows[0].account_id,
-    configOwnerUserId: rows[0].user_id,
+    accountId: config.account_id,
+    configOwnerUserId: config.user_id,
     normalizePhone,
     findOrCreateContact,
     findOrCreateConversation,
+    fetchMedia,
   }, value)
   console.info(`[coexistence] ${field}: stored ${stored}`)
 }

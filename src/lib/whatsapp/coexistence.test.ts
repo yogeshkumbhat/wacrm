@@ -5,6 +5,7 @@ import {
   textOf,
   contentTypeOf,
   type CoexDeps,
+  type CoexMessage,
 } from './coexistence'
 
 // A tiny in-memory stand-in for the two tables these handlers write.
@@ -23,6 +24,24 @@ function makeDeps() {
             )
             if (!dup) messages.push(row)
             return { select: () => Promise.resolve({ data: dup ? [] : [{ id: 'm' }], error: null }) }
+          },
+          // messages.update(patch).eq(conv).eq(message_id).in('content_text', list).select()
+          update(patch: Record<string, unknown>) {
+            const where: Record<string, unknown> = {}
+            let allowed: unknown[] | null = null
+            const chain = {
+              eq(k: string, v: unknown) { where[k] = v; return chain },
+              in(_k: string, list: unknown[]) { allowed = list; return chain },
+              select() {
+                const hit = messages.filter(
+                  (m) => m.conversation_id === where.conversation_id && m.message_id === where.message_id &&
+                    (!allowed || allowed.includes(m.content_text)),
+                )
+                hit.forEach((m) => Object.assign(m, patch))
+                return Promise.resolve({ data: hit.map(() => ({ id: 'm' })), error: null })
+              },
+            }
+            return chain
           },
         }
       }
@@ -94,6 +113,28 @@ describe('coexistence webhook fields', () => {
     expect(n).toBe(0)
     expect(t.messages).toHaveLength(1)
     expect(t.convUpdates).toHaveLength(1)
+  })
+
+  it('replaces a placeholder when the real message arrives later, never real text', async () => {
+    const base = { from: '919557660832', timestamp: '1764750000' }
+    const history = (messages: CoexMessage[]) => ({ metadata: meta, history: [{ threads: [{ id: '919557660832', messages }] }] })
+    await handleCoexistenceChange('history', t.deps, history([{ ...base, id: 'w1', type: 'errors' }]))
+    expect(t.messages[0].content_text).not.toBe('hello')
+    const n = await handleCoexistenceChange('history', t.deps, history([{ ...base, id: 'w1', type: 'text', text: { body: 'hello' } }]))
+    expect(n).toBe(1)
+    expect(t.messages).toHaveLength(1)
+    expect(t.messages[0].content_text).toBe('hello')
+    await handleCoexistenceChange('history', t.deps, history([{ ...base, id: 'w1', type: 'text', text: { body: 'other' } }]))
+    expect(t.messages[0].content_text).toBe('hello')
+  })
+
+  it('stores the file of a photo the team sent from the phone', async () => {
+    const fetched: string[] = []
+    t.deps.fetchMedia = async ({ id }) => { fetched.push(id); return `https://cdn/${id}.jpg` }
+    const echo = { id: 'wamid.p', from: '919225349113', to: '919557660832', timestamp: '1764750000', type: 'image', image: { id: 'media-1', mime_type: 'image/jpeg' } }
+    await handleCoexistenceChange('smb_message_echoes', t.deps, { metadata: meta, message_echoes: [echo] })
+    expect(fetched).toEqual(['media-1'])
+    expect(t.messages[0]).toMatchObject({ content_type: 'image', media_url: 'https://cdn/media-1.jpg', media_type: 'image/jpeg' })
   })
 
   it('backfills history with the right side on each message and never pauses the AI', async () => {
