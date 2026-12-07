@@ -8,12 +8,21 @@ export const GEMINI_URL =
   'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
 
 /**
- * Used when the configured model is busy. Measured 2026-12-03: every
- * Flash model answered 503 "high demand" for minutes at a time while
- * Flash-Lite answered in about a second — and a customer waiting on
- * WhatsApp is better served by a quick good reply than by none.
+ * Used when the configured model is busy or out of quota, in this order.
+ * Measured 2026-12-03: Flash answered 503 "high demand" for minutes while
+ * Flash-Lite answered in about a second. Measured 2026-12-08: on the free
+ * tier each model has its OWN daily request quota (Flash 20, Flash-Lite 500),
+ * and when both "latest" aliases ran out the bot fell silent for half a day
+ * while gemini-3.5-flash and gemini-3.1-flash-lite still answered. So the
+ * fallback is a chain of models with separate quotas, not one model.
  */
 export const GEMINI_FALLBACK_MODEL = 'gemini-flash-lite-latest'
+export const GEMINI_FALLBACK_CHAIN = [
+  GEMINI_FALLBACK_MODEL,
+  'gemini-3.5-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-3.1-flash-lite-preview',
+]
 
 function call(args: ProviderArgs, model: string, timeoutMs: number) {
   return generateOpenAiCompatible(
@@ -30,35 +39,32 @@ function call(args: ProviderArgs, model: string, timeoutMs: number) {
 }
 
 export async function generateGemini(args: ProviderArgs): Promise<ProviderResult> {
-  if (args.model === GEMINI_FALLBACK_MODEL) return call(args, args.model, args.timeoutMs)
-  // Leave the fallback half the budget.
-  const firstBudget = Math.max(5_000, Math.floor(args.timeoutMs / 2))
-  try {
-    return await call(args, args.model, firstBudget)
-  } catch (err) {
-    // A wrong key fails the same way on every model — surface it.
-    if (err instanceof AiError && err.code === 'invalid_key') throw err
-    console.warn(
-      `[ai gemini] ${args.model} failed (${err instanceof Error ? err.message.slice(0, 120) : 'error'}) — falling back to ${GEMINI_FALLBACK_MODEL}`,
-    )
-    const started = Date.now()
-    const rest = Math.max(5_000, args.timeoutMs - firstBudget)
+  const chain = [args.model, ...GEMINI_FALLBACK_CHAIN.filter((m) => m !== args.model)]
+  const started = Date.now()
+  // The configured model gets half the budget, the chain shares the rest.
+  const firstBudget = chain.length > 1 ? Math.max(5_000, Math.floor(args.timeoutMs / 2)) : args.timeoutMs
+  let lastErr: unknown
+  for (let i = 0; i < chain.length; i++) {
+    const left = args.timeoutMs - (Date.now() - started)
+    if (i > 0 && left < 3_000) break
+    if (i > 1) await new Promise((r) => setTimeout(r, GEMINI_RETRY_PAUSE_MS))
     try {
-      return await call(args, GEMINI_FALLBACK_MODEL, rest)
-    } catch (err2) {
-      // Measured 2026-12-07: both models answered 503 together for a
-      // moment, then Flash-Lite recovered. One short pause and a second
-      // try turns most of those into a reply instead of silence.
-      if (err2 instanceof AiError && err2.code === 'invalid_key') throw err2
-      await new Promise((r) => setTimeout(r, GEMINI_RETRY_PAUSE_MS))
-      const left = rest - (Date.now() - started)
-      if (left < 3_000) throw err2
-      return call(args, GEMINI_FALLBACK_MODEL, left)
+      return await call(args, chain[i], i === 0 ? firstBudget : Math.max(3_000, left))
+    } catch (err) {
+      // A wrong key fails the same way on every model: surface it.
+      if (err instanceof AiError && err.code === 'invalid_key') throw err
+      lastErr = err
+      if (i + 1 < chain.length) {
+        console.warn(
+          `[ai gemini] ${chain[i]} failed (${err instanceof Error ? err.message.slice(0, 120) : 'error'}), trying ${chain[i + 1]}`,
+        )
+      }
     }
   }
+  throw lastErr
 }
 
-/** Pause before the last try on Flash-Lite. Exported for tests. */
+/** Pause between fallback tries after the first. Exported for tests. */
 export let GEMINI_RETRY_PAUSE_MS = 2_000
 export function setGeminiRetryPauseForTests(ms: number) {
   GEMINI_RETRY_PAUSE_MS = ms

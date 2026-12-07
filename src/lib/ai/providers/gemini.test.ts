@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { generateGemini, GEMINI_FALLBACK_MODEL, GEMINI_URL, setGeminiRetryPauseForTests } from './gemini'
+import { generateGemini, GEMINI_FALLBACK_CHAIN, GEMINI_FALLBACK_MODEL, GEMINI_URL, setGeminiRetryPauseForTests } from './gemini'
 
 setGeminiRetryPauseForTests(0)
 
@@ -36,12 +36,24 @@ describe('generateGemini', () => {
     expect(calls.map((c) => c.body.model)).toEqual(['gemini-flash-latest', GEMINI_FALLBACK_MODEL])
   })
 
-  it('tries Flash-Lite once more when both models are briefly overloaded', async () => {
-    const busy = () => new Response('[{"error":{"code":503}}]', { status: 503 })
-    stub([busy(), busy(), ok('got there')])
+  it('walks the chain of models with their own quotas when the first ones are out of quota', async () => {
+    const out = () => new Response('{"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}}', { status: 429 })
+    stub([out(), out(), ok('got there')])
     const r = await generateGemini(args)
     expect(r.text).toBe('got there')
-    expect(calls.map((c) => c.body.model)).toEqual(['gemini-flash-latest', GEMINI_FALLBACK_MODEL, GEMINI_FALLBACK_MODEL])
+    expect(calls.map((c) => c.body.model)).toEqual(['gemini-flash-latest', ...GEMINI_FALLBACK_CHAIN.slice(0, 2)])
+  })
+
+  it('gives up with the last error when every model fails', async () => {
+    stub(Array.from({ length: 10 }, () => new Response('[{"error":{"code":503}}]', { status: 503 })))
+    await expect(generateGemini(args)).rejects.toBeTruthy()
+    expect(calls).toHaveLength(1 + GEMINI_FALLBACK_CHAIN.length)
+  })
+
+  it('does not try the configured model twice when it is in the chain', async () => {
+    stub([new Response('[{"error":{"code":503}}]', { status: 503 }), ok('fine')])
+    await generateGemini({ ...args, model: GEMINI_FALLBACK_MODEL })
+    expect(calls.map((c) => c.body.model)).toEqual([GEMINI_FALLBACK_MODEL, GEMINI_FALLBACK_CHAIN[1]])
   })
 
   it('drops the unfinished last line of a reply cut off by the token limit', async () => {
