@@ -53,6 +53,18 @@ overwrites it. The Gemini key is not in git; ask the owner for it.
   Gemini `gemini-flash-latest` (falls back to Flash-Lite when busy),
   max 12 bot replies per chat, handoff to the shared queue.
 
+## 🔴 Which app runs the bot, and which key
+
+WhatsApp webhooks for **both** numbers go to Meta app `fotolama-wp-automation`,
+whose callback is **crm.fotolama.com**, served by pm2 **`wacrm-fotolama`**
+(`/var/www/wacrm-fotolama`, port 3201). That app is what reads messages, runs
+this bot and sends replies, not `wacrm-web` (crm.mytriplama.com). The two apps
+share one Supabase but have **different `ENCRYPTION_KEY`s**. Every secret in
+the DB (WhatsApp tokens, AI keys) must be encrypted with the **wacrm-fotolama**
+key. On 2026-12-07 the Mytriplama token and Gemini key were encrypted with the
+other key: every inbound failed with "unable to authenticate data" and was
+dropped. Code deploys for the bot go to `wacrm-fotolama` too.
+
 ## Lessons from tuning (2026-12-07)
 
 - Shouted headings like "HAND OFF STRAIGHT AWAY" once got echoed, with the
