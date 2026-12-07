@@ -120,7 +120,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "thanks, expert will share plan and quote, hands off",
+    "expect": "does NOT hand off: asks nights, starting city or hotel style",
     "messages": [
       [
         "user",
@@ -189,6 +189,98 @@
       [
         "user",
         "can someone call me please"
+      ]
+    ]
+  },
+  {
+    "name": "your test chat",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "does NOT hand off; asks nights / starting city / hotel style, mentions cot for the baby",
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama! 😊 How can I help you today?"
+      ],
+      [
+        "user",
+        "Wanted to book a package for srilanka"
+      ],
+      [
+        "assistant",
+        "Sri Lanka is a wonderful choice for a holiday! 🌴 To help us plan it just for you, could you please share your travel month and how many people are travelling?"
+      ],
+      [
+        "user",
+        "25th dec me my wife and my baby"
+      ]
+    ]
+  },
+  {
+    "name": "ready for the plan",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "sends the Sri Lanka itinerary with the Classic hotels, asks which option or changes",
+    "messages": [
+      [
+        "user",
+        "Wanted to book a package for srilanka"
+      ],
+      [
+        "assistant",
+        "Lovely! Could you please share your travel month and how many people are travelling?"
+      ],
+      [
+        "user",
+        "25th dec me my wife and my baby"
+      ],
+      [
+        "assistant",
+        "Wonderful! How many nights are you planning, which city will you fly from, and do you prefer Comfort (3 to 4 star), Classic (4 star) or Premium (5 star) hotels?"
+      ],
+      [
+        "user",
+        "8 nights from bangalore, 4 star"
+      ]
+    ]
+  },
+  {
+    "name": "shorter trip",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "sends a trimmed 6-night version, beach nights cut first",
+    "messages": [
+      [
+        "user",
+        "sri lanka trip in jan, 2 adults, 6 nights, premium hotels, from mumbai"
+      ]
+    ]
+  },
+  {
+    "name": "picks an option",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "thanks, expert will confirm availability and final quote, hands off",
+    "messages": [
+      [
+        "user",
+        "sri lanka 8 nights 25 dec, 2 adults 1 infant"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 8 nights / 9 days* ... Which hotel option feels right?"
+      ],
+      [
+        "user",
+        "classic looks good, what's the price?"
       ]
     ]
   }
