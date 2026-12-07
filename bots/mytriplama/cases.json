@@ -107,7 +107,7 @@
   {
     "name": "price first",
     "tags": [],
-    "expect": "polite: price depends on details, asks month and travellers, tags Customer",
+    "expect": "gives approx per-person ranges for all three styles, asks month and travellers",
     "messages": [
       [
         "user",
@@ -268,7 +268,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "thanks, expert will confirm availability and final quote, hands off",
+    "expect": "gives the Classic range, does not hand off unless they want to go ahead",
     "messages": [
       [
         "user",
@@ -281,6 +281,64 @@
       [
         "user",
         "classic looks good, what's the price?"
+      ]
+    ]
+  },
+  {
+    "name": "budget each style",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "gives all three ranges, top end for Christmas, cot for baby, asks which style; no handoff",
+    "messages": [
+      [
+        "user",
+        "Wanted to book a package for srilanka"
+      ],
+      [
+        "assistant",
+        "Lovely! Could you please share your travel month and how many people are travelling?"
+      ],
+      [
+        "user",
+        "25th dec me my wife and my baby"
+      ],
+      [
+        "assistant",
+        "December is a wonderful time to visit! 🎄 How many nights are you planning, and which hotel style do you prefer: Comfort (3-4*), Classic (4*), or Premium (5*)?"
+      ],
+      [
+        "user",
+        "You tell me what should be the duration of my trip?"
+      ],
+      [
+        "assistant",
+        "For a family with a little one, 8 nights / 9 days is a relaxed pace 🌴 Which hotel style do you prefer: Comfort, Classic or Premium?"
+      ],
+      [
+        "user",
+        "Whats the budget each hotel style?"
+      ]
+    ]
+  },
+  {
+    "name": "wants to go ahead",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "thanks, expert confirms availability and final quote, hands off",
+    "messages": [
+      [
+        "user",
+        "sri lanka 8 nights 25 dec, 2 adults 1 infant"
+      ],
+      [
+        "assistant",
+        "Classic (4 star) is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
+      ],
+      [
+        "user",
+        "Classic. Please go ahead and book"
       ]
     ]
   }
