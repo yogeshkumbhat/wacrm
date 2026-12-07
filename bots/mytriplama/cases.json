@@ -1,0 +1,195 @@
+[
+  {
+    "name": "bare hi",
+    "tags": [],
+    "expect": "greets with the welcome line, no tag",
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ]
+    ]
+  },
+  {
+    "name": "hi, then a trip",
+    "tags": [],
+    "expect": "asks for travel details, tags Customer",
+    "messages": [
+      [
+        "user",
+        "hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama! 😊 How can I help you today?"
+      ],
+      [
+        "user",
+        "looking for sri lanka trip in feb for 4 people"
+      ]
+    ]
+  },
+  {
+    "name": "hi, then a resort",
+    "tags": [],
+    "expect": "asks business name and location, tags Vendor",
+    "messages": [
+      [
+        "user",
+        "Hello"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama! 😊 How can I help you today?"
+      ],
+      [
+        "user",
+        "Sir we have a resort in Munnar, want to share our B2B rates"
+      ]
+    ]
+  },
+  {
+    "name": "came from an ad",
+    "tags": [
+      "Ad lead"
+    ],
+    "expect": "treats as customer, tags Customer",
+    "messages": [
+      [
+        "user",
+        "Hello! Can I get more info on this?"
+      ]
+    ]
+  },
+  {
+    "name": "cab operator",
+    "tags": [],
+    "expect": "tags Vendor, asks for business name and details, does NOT hand off yet",
+    "messages": [
+      [
+        "user",
+        "I have innova crysta available in colombo for tourists"
+      ]
+    ]
+  },
+  {
+    "name": "unclear",
+    "tags": [],
+    "expect": "Bali is a destination, so Customer is fine; asks for month and travellers",
+    "messages": [
+      [
+        "user",
+        "hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama! 😊 How can I help you today?"
+      ],
+      [
+        "user",
+        "need to talk about bali"
+      ]
+    ]
+  },
+  {
+    "name": "existing booking",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "holding line and hand off",
+    "messages": [
+      [
+        "user",
+        "I paid the advance yesterday for my Bali trip but did not get any confirmation"
+      ]
+    ]
+  },
+  {
+    "name": "price first",
+    "tags": [],
+    "expect": "polite: price depends on details, asks month and travellers, tags Customer",
+    "messages": [
+      [
+        "user",
+        "sri lanka package price?"
+      ]
+    ]
+  },
+  {
+    "name": "full details",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "thanks, expert will share plan and quote, hands off",
+    "messages": [
+      [
+        "user",
+        "Need Bali trip"
+      ],
+      [
+        "assistant",
+        "Lovely choice! Could you please share your travel month and how many of you are travelling?"
+      ],
+      [
+        "user",
+        "honeymoon, 2 of us, 10 to 16 march, from delhi"
+      ]
+    ]
+  },
+  {
+    "name": "hesitant",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "not pushy, offers a sample plan, asks likely month",
+    "messages": [
+      [
+        "user",
+        "just checking prices for thailand, will plan later"
+      ]
+    ]
+  },
+  {
+    "name": "hinglish",
+    "tags": [],
+    "expect": "replies in Hinglish, asks details, tags Customer",
+    "messages": [
+      [
+        "user",
+        "bhai kashmir ka package chahiye family ke liye"
+      ]
+    ]
+  },
+  {
+    "name": "vendor with details",
+    "tags": [],
+    "expect": "thanks, team will review, hands off, tags Vendor",
+    "messages": [
+      [
+        "user",
+        "Hello"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama! 😊 How can I help you today?"
+      ],
+      [
+        "user",
+        "I am Ravi from Hotel Blue Lagoon, Negombo. 3 star, 24 rooms. Want to share contract rates for 2027"
+      ]
+    ]
+  },
+  {
+    "name": "asks for a person",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "kind holding line, hands off",
+    "messages": [
+      [
+        "user",
+        "can someone call me please"
+      ]
+    ]
+  }
+]
