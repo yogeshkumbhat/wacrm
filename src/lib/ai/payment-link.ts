@@ -6,7 +6,8 @@
  *              "adults":2,"children":0,"infants":1,"style":"comfort",
  *              "title":"Sri Lanka 8N/9D","total":180000}]]
  * and the server asks the business's own site to open a booking and a Razorpay
- * link for the advance (MyTripLama: POST /api/bot/payment-link), then sends it.
+ * link for the advance. The site prices the trip from its own table: the model's
+ * `total` is only a hint, so a customer cannot talk the bot into a lower price (MyTripLama: POST /api/bot/payment-link), then sends it.
  *
  * Only one account is wired today, by env:
  *   PAYLINK_ACCOUNT_ID   the wacrm account allowed to use it
@@ -25,8 +26,9 @@ export interface PayLinkRequest {
   adults: number
   children: number
   infants: number
-  style?: 'comfort' | 'classic' | 'premium'
+  style: 'comfort' | 'classic' | 'premium'
   title: string
+  /** What the bot quoted. The site prices the trip itself and ignores this for money. */
   total: number
 }
 
@@ -67,7 +69,7 @@ export function parsePayLink(text: string): PayLinkRequest | null {
     adults: num(raw.adults),
     children: num(raw.children),
     infants: num(raw.infants),
-    style: style === 'comfort' || style === 'classic' || style === 'premium' ? style : undefined,
+    style: (style === 'comfort' || style === 'classic' || style === 'premium' ? style : '') as PayLinkRequest['style'],
     title: String(raw.title ?? '').trim(),
     total: num(raw.total),
   }
@@ -79,8 +81,8 @@ export function parsePayLink(text: string): PayLinkRequest | null {
     Number.isInteger(req.adults) && req.adults >= 1 &&
     Number.isInteger(req.children) && req.children >= 0 &&
     Number.isInteger(req.infants) && req.infants >= 0 &&
-    req.title.length >= 3 &&
-    Number.isFinite(req.total) && req.total > 0
+    Boolean(req.style) &&
+    req.title.length >= 3
   return ok ? req : null
 }
 
@@ -112,7 +114,7 @@ export async function requestPayLink(
       numAdults: req.adults,
       numChildren: req.children,
       numInfants: req.infants,
-      totalInr: req.total,
+      totalInr: req.total > 0 ? req.total : undefined,
       conversationRef: ctx.conversationId,
     }),
     signal: AbortSignal.timeout(15_000),

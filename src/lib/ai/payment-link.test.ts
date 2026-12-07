@@ -17,6 +17,10 @@ describe('payment link marker', () => {
     expect(parsePayLink(t)?.total).toBe(180000)
   })
 
+  it('refuses a marker without a hotel style (the site prices by style)', () => {
+    expect(parsePayLink(MARK.replace('"style":"comfort",', ''))).toBeNull()
+  })
+
   it('refuses a marker without a usable email or date', () => {
     expect(parsePayLink(MARK.replace('y@example.com', 'not-an-email'))).toBeNull()
     expect(parsePayLink(MARK.replace('2026-12-25', '25 Dec'))).toBeNull()

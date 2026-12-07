@@ -341,7 +341,7 @@ describe('handoff with a holding line', () => {
   it('hands off with a holding line when the site cannot make the link', async () => {
     h.requestPayLink.mockRejectedValue(new Error('payment link request failed: 500'))
     h.generateReply.mockResolvedValue({
-      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":0,"title":"Sri Lanka 8N/9D","total":180000}]]',
+      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":0,"style":"classic","title":"Sri Lanka 8N/9D","total":180000}]]',
       handoff: false,
     })
     await dispatchInboundToAiReply(ARGS)
