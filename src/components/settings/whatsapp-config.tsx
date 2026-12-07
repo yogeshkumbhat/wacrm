@@ -58,6 +58,7 @@ export function WhatsAppConfig() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [resyncing, setResyncing] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [config, setConfig] = useState<WhatsAppConfigType | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
@@ -375,6 +376,25 @@ export function WhatsAppConfig() {
       toast.error('Could not reach the verification endpoint.');
     } finally {
       setVerifyingRegistration(false);
+    }
+  }
+
+  async function handleResyncHistory() {
+    setResyncing(true);
+    try {
+      const res = await fetch('/api/whatsapp/config/resync-history', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        toast.success('Meta accepted the request. Past chats will fill in over the next few minutes.');
+      } else {
+        const why = data.results?.history?.detail || data.error || 'Meta refused the request.';
+        toast.error(`History not re-sent: ${why}`, { duration: 10000 });
+      }
+    } catch (err) {
+      console.error('resync-history failed:', err);
+      toast.error('Could not reach the server.');
+    } finally {
+      setResyncing(false);
     }
   }
 
@@ -803,6 +823,17 @@ export function WhatsAppConfig() {
               </>
             )}
           </Button>
+          {config && canEditSettings && (
+            <Button
+              variant="outline"
+              onClick={handleResyncHistory}
+              disabled={resyncing}
+              className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+            >
+              {resyncing ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
+              Request chat history again
+            </Button>
+          )}
           {config && (
             <Button
               variant="outline"
