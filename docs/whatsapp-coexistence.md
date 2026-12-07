@@ -143,3 +143,25 @@ deregisters it from that app — that is exactly what happened on
 `registerPhoneNumber` and `verifyPhoneNumber` in `meta-api.ts` are only
 reachable from the explicit "save configuration" action, and nothing
 calls them automatically.
+
+## 2026-12-07 (later): placeholders, phone-sent files, re-requesting history
+
+- **Inbox showed `[errors]`, `[media_placeholder]`, `[edit]`.** Those were raw Meta
+  types from the history import. `src/lib/whatsapp/placeholder.ts` now gives each a
+  plain label that says the original is on the phone; edits and deletes update the
+  message they change. 701 stored rows were relabelled in place; the old text is in
+  table `backup_msg_placeholders_20261207` (id, content_text) to undo.
+- **Files the team sends from the phone** (echoes) are now downloaded into chat
+  storage like a customer's, so the thread shows the photo or PDF.
+- **A placeholder row is overwritten** when Meta later sends the real message for the
+  same id; real text is never overwritten.
+- **Settings → WhatsApp → "Request chat history again"** (owner/admin) re-asks Meta
+  with the saved token and shows Meta's answer. Meta normally allows one history sync
+  per number, so a refusal is expected; nothing else depends on it.
+- Deployed to crm.mytriplama.com (`bbc4b83`, `e093c8e`). **crm.fotolama.com is not yet
+  deployed**, and it is the instance that receives the webhooks, so the echo-file and
+  placeholder-fill behaviour takes effect only after `bash crm/scripts/crm.sh deploy`
+  from the photo-app repo. Request history again only after that deploy.
+- `scripts/deploy.sh` rsyncs the working tree, not HEAD: the 17:45 deploy also carried
+  another session's uncommitted AI-tagging work (`src/lib/ai/contact-tags.ts`,
+  `auto-reply.ts`, a webhook hunk). Inert there, since that instance receives no webhooks.
