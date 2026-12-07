@@ -41,6 +41,25 @@ export async function generateGemini(args: ProviderArgs): Promise<ProviderResult
     console.warn(
       `[ai gemini] ${args.model} failed (${err instanceof Error ? err.message.slice(0, 120) : 'error'}) — falling back to ${GEMINI_FALLBACK_MODEL}`,
     )
-    return call(args, GEMINI_FALLBACK_MODEL, Math.max(5_000, args.timeoutMs - firstBudget))
+    const started = Date.now()
+    const rest = Math.max(5_000, args.timeoutMs - firstBudget)
+    try {
+      return await call(args, GEMINI_FALLBACK_MODEL, rest)
+    } catch (err2) {
+      // Measured 2026-12-07: both models answered 503 together for a
+      // moment, then Flash-Lite recovered. One short pause and a second
+      // try turns most of those into a reply instead of silence.
+      if (err2 instanceof AiError && err2.code === 'invalid_key') throw err2
+      await new Promise((r) => setTimeout(r, GEMINI_RETRY_PAUSE_MS))
+      const left = rest - (Date.now() - started)
+      if (left < 3_000) throw err2
+      return call(args, GEMINI_FALLBACK_MODEL, left)
+    }
   }
+}
+
+/** Pause before the last try on Flash-Lite. Exported for tests. */
+export let GEMINI_RETRY_PAUSE_MS = 2_000
+export function setGeminiRetryPauseForTests(ms: number) {
+  GEMINI_RETRY_PAUSE_MS = ms
 }

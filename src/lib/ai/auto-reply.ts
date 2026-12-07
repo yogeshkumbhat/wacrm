@@ -10,6 +10,13 @@ import { latestUserMessage } from './query'
 import { engineSendText } from '@/lib/flows/meta-send'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
+import {
+  applyTagMarkers,
+  loadContactTagState,
+  parseTagMarkers,
+  stripTagMarkers,
+  tagPromptLines,
+} from './contact-tags'
 import { businessDisplayNumber, capReachedMessage } from './reply-cap'
 import {
   bookDemo,
@@ -202,6 +209,9 @@ export async function dispatchInboundToAiReply(
       const upcoming = contact?.phone ? await findUpcomingDemo(contact.phone) : 'unavailable'
       if (upcoming !== 'unavailable') demoLine = demoStatusLine(upcoming)
     }
+    // Customer / vendor (or whatever tags the account keeps): the model
+    // may sort the person into one. Best-effort, never blocks a reply.
+    const tagState = await loadContactTagState(db, accountId, contactId).catch(() => null)
     const systemPrompt = [
       buildSystemPrompt({
         userPrompt: config.systemPrompt,
@@ -214,6 +224,7 @@ export async function dispatchInboundToAiReply(
         ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos last 30 minutes, any day, starting between 09:00 and 17:30 IST; when you ask for a time, say "between 9 am and 5:30 pm". The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
         : '',
       demoLine,
+      tagState ? tagPromptLines(tagState) : '',
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -225,6 +236,15 @@ export async function dispatchInboundToAiReply(
     })
     const { ignore, usage } = generated
     let { text, handoff } = generated
+
+    const tagNames = text ? parseTagMarkers(text) : []
+    if (tagNames.length > 0) {
+      text = stripTagMarkers(text)
+      if (tagState) {
+        const applied = await applyTagMarkers(db, contactId, tagState, tagNames)
+        if (applied.length > 0) console.info(`[ai auto-reply] tagged ${contactId}: ${applied.join(', ')}`)
+      }
+    }
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`

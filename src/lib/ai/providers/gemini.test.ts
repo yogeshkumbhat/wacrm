@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { generateGemini, GEMINI_FALLBACK_MODEL, GEMINI_URL } from './gemini'
+import { generateGemini, GEMINI_FALLBACK_MODEL, GEMINI_URL, setGeminiRetryPauseForTests } from './gemini'
+
+setGeminiRetryPauseForTests(0)
 
 const ok = (text: string) =>
   new Response(JSON.stringify({ choices: [{ message: { content: text } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }), { status: 200 })
@@ -32,6 +34,14 @@ describe('generateGemini', () => {
     const r = await generateGemini(args)
     expect(r.text).toBe('quick reply')
     expect(calls.map((c) => c.body.model)).toEqual(['gemini-flash-latest', GEMINI_FALLBACK_MODEL])
+  })
+
+  it('tries Flash-Lite once more when both models are briefly overloaded', async () => {
+    const busy = () => new Response('[{"error":{"code":503}}]', { status: 503 })
+    stub([busy(), busy(), ok('got there')])
+    const r = await generateGemini(args)
+    expect(r.text).toBe('got there')
+    expect(calls.map((c) => c.body.model)).toEqual(['gemini-flash-latest', GEMINI_FALLBACK_MODEL, GEMINI_FALLBACK_MODEL])
   })
 
   it('does not retry a rejected key', async () => {

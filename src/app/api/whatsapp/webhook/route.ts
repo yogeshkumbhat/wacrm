@@ -12,6 +12,7 @@ import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { AD_LEAD_TAG, attachNamedTag } from '@/lib/ai/contact-tags'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { buildInboundPayload } from '@/lib/push/payload'
 import { sendPushToAccount } from '@/lib/push/send'
@@ -79,6 +80,8 @@ interface WhatsAppMessage {
   button?: { text?: string; payload?: string }
   /** Present when the customer swipe-replies to one of our messages. */
   context?: { id: string }
+  /** Set on the first message from a click-to-WhatsApp ad or post. */
+  referral?: { source_type?: string; source_url?: string; headline?: string }
   /** type 'unsupported' carries why in errors[] (e.g. 131051, 131060). */
   errors?: MetaMessageError[]
   edit?: CoexMessage['edit']
@@ -952,6 +955,18 @@ async function processMessage(
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
+  // Someone who tapped one of our ads is a customer, not a supplier:
+  // tag them so the team (and the AI agent) know where they came from.
+  if (message.referral?.source_type === 'ad') {
+    await attachNamedTag(supabaseAdmin(), {
+      accountId,
+      ownerUserId: configOwnerUserId,
+      contactId: contactRecord.id,
+      name: AD_LEAD_TAG,
+      color: '#f59e0b',
+    })
+  }
+
   if (!flowConsumed && !interactiveReplyId && inboundText.trim()) {
     await dispatchInboundToAiReply({
       accountId,

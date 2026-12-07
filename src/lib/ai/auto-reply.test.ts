@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   generateReply: vi.fn(),
   engineSendText: vi.fn(),
   aiAudienceDecision: vi.fn(),
+  applyTagMarkers: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -20,7 +21,18 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
-vi.mock('./audience', () => ({ aiAudienceDecision: h.aiAudienceDecision }))
+vi.mock('./audience', async (orig) => ({
+  ...(await orig<typeof import('./audience')>()),
+  aiAudienceDecision: h.aiAudienceDecision,
+}))
+vi.mock('./contact-tags', async (orig) => ({
+  ...(await orig<typeof import('./contact-tags')>()),
+  loadContactTagState: async () => ({
+    assignable: new Map([['vendor', { id: 't-v', name: 'Vendor' }]]),
+    current: [],
+  }),
+  applyTagMarkers: h.applyTagMarkers,
+}))
 vi.mock('./demo-booking', async (orig) => ({
   ...(await orig<typeof import('./demo-booking')>()),
   bookingEnabledFor: async () => false,
@@ -120,6 +132,8 @@ beforeEach(() => {
   h.retrieveKnowledge.mockResolvedValue([])
   h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false })
   h.engineSendText.mockResolvedValue({ whatsapp_message_id: 'm1' })
+  h.applyTagMarkers.mockReset()
+  h.applyTagMarkers.mockResolvedValue(['Vendor'])
 })
 
 describe('dispatchInboundToAiReply — eligibility gates', () => {
@@ -282,5 +296,23 @@ describe('handoff with a holding line', () => {
     await dispatchInboundToAiReply(ARGS)
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
     expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('tags the contact from a [[TAG]] marker and never sends the marker', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Thanks! The team will reach out. [[TAG Vendor]]', handoff: false })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.applyTagMarkers).toHaveBeenCalledWith(expect.anything(), 'contact-1', expect.anything(), ['Vendor'])
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Thanks! The team will reach out.' }),
+    )
+  })
+
+  it('still tags when the model hands off with a holding line', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Our partnerships team will call you. [[TAG Vendor]]', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.applyTagMarkers).toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Our partnerships team will call you.' }),
+    )
   })
 })
