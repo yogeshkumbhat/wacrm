@@ -26,7 +26,7 @@ describe('generateGemini', () => {
     const r = await generateGemini(args)
     expect(r.text).toBe('hello')
     expect(calls[0].url).toBe(GEMINI_URL)
-    expect(calls[0].body).toMatchObject({ model: 'gemini-flash-latest', reasoning_effort: 'low', max_tokens: 2048 })
+    expect(calls[0].body).toMatchObject({ model: 'gemini-flash-latest', reasoning_effort: 'low', max_tokens: 4096 })
   })
 
   it('falls back to Flash-Lite when the main model is overloaded', async () => {
@@ -42,6 +42,12 @@ describe('generateGemini', () => {
     const r = await generateGemini(args)
     expect(r.text).toBe('got there')
     expect(calls.map((c) => c.body.model)).toEqual(['gemini-flash-latest', GEMINI_FALLBACK_MODEL, GEMINI_FALLBACK_MODEL])
+  })
+
+  it('drops the unfinished last line of a reply cut off by the token limit', async () => {
+    stub([new Response(JSON.stringify({ choices: [{ message: { content: 'Price: Rs 1,13,000.\nProposal: https://crm.fotolama.com/supabase/storage/v' }, finish_reason: 'length' }] }), { status: 200 })])
+    const r = await generateGemini(args)
+    expect(r.text).toBe('Price: Rs 1,13,000.')
   })
 
   it('does not retry a rejected key', async () => {

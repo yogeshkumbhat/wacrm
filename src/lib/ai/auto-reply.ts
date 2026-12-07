@@ -24,6 +24,7 @@ import {
   payLinkMessage,
   requestPayLink,
   stripPayLink,
+  PAYLINK_FALLBACK_TEXT,
 } from './payment-link'
 import { businessDisplayNumber, capReachedMessage } from './reply-cap'
 import {
@@ -296,7 +297,9 @@ export async function dispatchInboundToAiReply(
         return
       } catch (err) {
         console.error('[ai auto-reply] payment link failed:', err)
-        text = text || 'Thank you! Let me get the payment link from our team and share it here shortly.'
+        // The model's text promises a link "below" that is not coming: never send it.
+        // Same rule when the site says the trip needs a person (children, unusual length).
+        text = PAYLINK_FALLBACK_TEXT
         handoff = true
       }
     }

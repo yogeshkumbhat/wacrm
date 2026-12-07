@@ -346,6 +346,8 @@ describe('handoff with a holding line', () => {
     })
     await dispatchInboundToAiReply(ARGS)
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
-    expect(h.engineSendText.mock.calls[0][0].text).toBe('Sharing the link now.')
+    expect(h.engineSendText.mock.calls[0][0].text).toBe(
+      'Thank you so much! Our travel expert will confirm the final details and share your secure payment link here shortly.',
+    )
   })
 })

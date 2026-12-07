@@ -11,7 +11,7 @@ import {
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions'
 
 interface OpenAiResponse {
-  choices?: { message?: { content?: string } }[]
+  choices?: { message?: { content?: string }; finish_reason?: string }[]
   usage?: {
     prompt_tokens?: number
     completion_tokens?: number
@@ -75,7 +75,9 @@ export async function generateOpenAiCompatible(
   }
 
   const data = (await res.json().catch(() => null)) as OpenAiResponse | null
-  const text = data?.choices?.[0]?.message?.content
+  const raw = data?.choices?.[0]?.message?.content
+  const text =
+    typeof raw === 'string' && data?.choices?.[0]?.finish_reason === 'length' ? dropCutLine(raw) : raw
   if (!text || typeof text !== 'string' || !text.trim()) {
     throw new AiError(`${opts.label} returned an empty response.`, {
       code: 'empty_response',
@@ -87,4 +89,15 @@ export async function generateOpenAiCompatible(
     total: data?.usage?.total_tokens,
   })
   return { text, usage }
+}
+
+/**
+ * A reply cut off by the token limit ends mid-sentence, once mid-link
+ * (2026-12-08: a proposal URL sent as "https://crm.fotolama.com/supabase/storage/v").
+ * Keep only the complete lines; a reply with no complete line stays empty
+ * and is refused as an empty response. Exported for tests.
+ */
+export function dropCutLine(text: string): string {
+  const i = text.trimEnd().lastIndexOf('\n')
+  return i < 0 ? '' : text.slice(0, i).trimEnd()
 }

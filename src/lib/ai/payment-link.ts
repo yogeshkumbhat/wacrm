@@ -141,6 +141,10 @@ export function payLinkMessage(r: PayLinkResult): string {
   )
 }
 
+/** Sent instead of the model's reply when the site cannot make the link; a person takes over. */
+export const PAYLINK_FALLBACK_TEXT =
+  'Thank you so much! Our travel expert will confirm the final details and share your secure payment link here shortly.'
+
 /** Prompt lines teaching the model the marker. Only for an enabled account. */
 export const PAYLINK_PROMPT =
   'Payment links are automatic. When the customer agrees to book and you know their full name and email (ask for both in one message if missing), and the destination, start date, nights, travellers, hotel style and trip total from this chat, end your message with ' +

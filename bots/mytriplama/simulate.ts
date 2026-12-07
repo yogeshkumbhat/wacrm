@@ -78,7 +78,7 @@ async function main() {
     // Gemini rate-limits a burst of calls: pace them, and retry a failed case twice.
     let out = ''
     let fails: string[] = []
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       try {
         const r = await generateReply({
           config: {
@@ -95,12 +95,12 @@ async function main() {
       } catch (err) {
         out = `ERROR: ${err instanceof Error ? err.message : err}`
         fails = ['provider error']
-        await new Promise((ok) => setTimeout(ok, 15_000 * attempt))
+        await new Promise((ok) => setTimeout(ok, 20_000 * attempt))
       }
     }
     results.push({ name: c.name, fails })
     console.log(`\n--- ${fails.length ? 'FAIL' : 'PASS'} ${c.name}  (expect: ${c.expect})\n${out}${fails.length ? `\n>> ${fails.join('; ')}` : ''}`)
-    await new Promise((ok) => setTimeout(ok, 6_000))
+    await new Promise((ok) => setTimeout(ok, 10_000))
   }
   const bad = results.filter((r) => r.fails.length)
   console.log(`\n=== ${results.length - bad.length}/${results.length} passed`)
