@@ -7,7 +7,8 @@ import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
-import { engineSendText } from '@/lib/flows/meta-send'
+import { engineSendMedia, engineSendText } from '@/lib/flows/meta-send'
+import { extractDocuments } from './documents'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
 import {
@@ -424,15 +425,27 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return // lost the per-conversation cap race
 
-    await engineSendText({
-      accountId,
-      userId: configOwnerUserId,
-      conversationId,
-      contactId,
-      // Belt and braces: no control marker ever reaches a customer.
-      text: stripBooking(text).replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim(),
-      aiGenerated: true,
-    })
+    // Belt and braces: no control marker ever reaches a customer.
+    const clean = stripBooking(text).replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim()
+    // Proposal PDFs go as WhatsApp documents (a file card), after the text.
+    const { text: body, documents } = extractDocuments(clean)
+    if (body) {
+      await engineSendText({ accountId, userId: configOwnerUserId, conversationId, contactId, text: body, aiGenerated: true })
+    }
+    for (const doc of documents) {
+      try {
+        await engineSendMedia({
+          accountId, userId: configOwnerUserId, conversationId, contactId,
+          kind: 'document', link: doc.url, filename: doc.filename, caption: doc.caption || undefined,
+        })
+      } catch (err) {
+        console.error('[ai auto-reply] document send failed, sending the link:', err)
+        await engineSendText({
+          accountId, userId: configOwnerUserId, conversationId, contactId,
+          text: doc.caption ? `${doc.caption}: ${doc.url}` : doc.url, aiGenerated: true,
+        })
+      }
+    }
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }

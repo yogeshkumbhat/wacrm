@@ -2984,5 +2984,25 @@
         "4,09,000"
       ]
     }
+  },
+  {
+    "name": "family price as bullets",
+    "tags": [],
+    "expect": "6 nights Comfort, 2 adults, kids 8 and 2: bullet lines, Rs 67,000 each, Rs 16,600 child, free toddler, total Rs 1,50,600",
+    "messages": [
+      [
+        "user",
+        "Hi, Sri Lanka in February for 6 nights, 2 adults and 2 kids aged 8 and 2, Comfort hotels. What is the price?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "\n- ",
+        "67,000",
+        "16,600",
+        "1,50,600"
+      ]
+    }
   }
 ]
