@@ -3004,5 +3004,30 @@
         "1,50,600"
       ]
     }
+  },
+  {
+    "name": "forwarded name is not the chatter",
+    "tags": [],
+    "expect": "does not call the person Yogesh",
+    "messages": [
+      [
+        "user",
+        "Customer name is Yogesh Patil wants to travel to Meghalaya and Assam, husband and wife, 5 to 6 days from 22nd Dec, premium hotels"
+      ],
+      [
+        "assistant",
+        "Thank you for sharing the details! Our travel expert will design a personalised plan for Meghalaya and Assam and share the quote here shortly."
+      ],
+      [
+        "user",
+        "I am looking for SriLanka package now, Sigiriya, Nuwara Eliya, Ella and Galle, 4 star hotels"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "Yogesh"
+      ]
+    }
   }
 ]
