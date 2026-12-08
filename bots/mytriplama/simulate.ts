@@ -77,6 +77,10 @@ async function main() {
   const cases: Case[] = JSON.parse(readFileSync(join(dir, 'cases.json'), 'utf8'))
   const filter = process.argv[2]?.toLowerCase()
   const results: { name: string; fails: string[] }[] = []
+  // These calls go on the account's real key: count them so every run says what it cost.
+  let promptTokens = 0
+  let completionTokens = 0
+  let calls = 0
   for (const c of cases.filter((c) => !filter || c.name.toLowerCase().includes(filter))) {
     const state = {
       assignable: new Map(ACCOUNT_TAGS.map((n, i) => [n.toLowerCase(), { id: String(i), name: n }])),
@@ -98,6 +102,9 @@ async function main() {
           systemPrompt,
           messages: c.messages.map(([role, content]) => ({ role, content })),
         })
+        calls++
+        promptTokens += r.usage?.promptTokens ?? 0
+        completionTokens += r.usage?.completionTokens ?? 0
         out = `${r.text}${r.handoff ? '\n[hands off to a human]' : ''}`
         fails = score(c, r.text, r.handoff)
         break
@@ -113,6 +120,9 @@ async function main() {
   }
   const bad = results.filter((r) => r.fails.length)
   console.log(`\n=== ${results.length - bad.length}/${results.length} passed`)
+  // Upper bound at Sonnet 5.5 list prices ($2 in, $10 out per million); cached input is cheaper.
+  const usd = (promptTokens * 2 + completionTokens * 10) / 1e6
+  console.log(`=== cost: ${calls} Claude call(s), ${promptTokens} in / ${completionTokens} out tokens, at most $${usd.toFixed(3)} on the account's key`)
   for (const r of bad) console.log(`FAIL ${r.name}: ${r.fails.join('; ')}`)
 }
 main()
