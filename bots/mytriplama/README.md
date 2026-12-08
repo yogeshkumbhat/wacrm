@@ -30,8 +30,8 @@ Tone: humble, polite, to the point, gently salesy.
 
 ```bash
 # 1. edit system-prompt.txt (and add a case to cases.json for the new situation)
-GEMINI_API_KEY=... npx tsx bots/mytriplama/simulate.ts          # all cases
-GEMINI_API_KEY=... npx tsx bots/mytriplama/simulate.ts vendor   # cases matching "vendor"
+ANTHROPIC_API_KEY=... npx tsx bots/mytriplama/simulate.ts       # all cases (GEMINI_API_KEY for Gemini)
+ANTHROPIC_API_KEY=... npx tsx bots/mytriplama/simulate.ts vendor # cases matching "vendor"
 # 2. read every reply against its "expect"; repeat until all pass, twice
 bash bots/mytriplama/apply-prompt.sh --yes    # live on the next message, no deploy
 # 3. commit system-prompt.txt + cases.json together
@@ -39,7 +39,7 @@ bash bots/mytriplama/apply-prompt.sh --yes    # live on the next message, no dep
 
 The repo file is the source of truth: if someone edits the prompt in the
 CRM's AI settings page, copy it back here, or the next `apply-prompt.sh`
-overwrites it. The Gemini key is not in git; ask the owner for it.
+overwrites it. The AI key is not in git; ask the owner for it.
 
 ## Proposal PDFs
 
@@ -69,8 +69,13 @@ as a WhatsApp attachment by itself needs server-side rendering in code.
   past chats are tagged `Personal` and always left to a human. To let the
   bot answer an older contact, tag them `AI lead`.
 - Config row: `ai_configs` for account `cf50fac1-32b4-4e81-803a-e722328a12ce`,
-  Gemini `gemini-flash-latest` (falls back to Flash-Lite when busy),
-  max 12 bot replies per chat, handoff to the shared queue.
+  **Claude `claude-sonnet-5-5`** since 2026-12-08 (was Gemini `gemini-flash-latest`,
+  which ran out of free daily quota), max 12 bot replies per chat, handoff to the shared queue.
+  Switch provider/key with `AI_KEY=... bash bots/mytriplama/set-ai-key.sh anthropic <model> --yes`;
+  it encrypts on the box with the wacrm-fotolama key and saves the old row in
+  `backup_ai_configs_mytriplama`. Undo: `bash bots/mytriplama/set-ai-key.sh --restore --yes`.
+  On Claude the suite scored 102/105 (2026-12-08); the 3 misses were over-cautious
+  (asked to confirm style before the paylink, one extra handoff, vendor asked for a name first).
 
 ## 🔴 Which app runs the bot, and which key
 

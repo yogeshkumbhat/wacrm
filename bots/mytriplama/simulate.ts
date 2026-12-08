@@ -3,7 +3,8 @@
  * through the same code path the live auto-reply uses. Nothing is sent
  * on WhatsApp and nothing touches the database.
  *
- *   GEMINI_API_KEY=... npx tsx bots/mytriplama/simulate.ts [case-name-filter]
+ *   ANTHROPIC_API_KEY=... npx tsx bots/mytriplama/simulate.ts [case-name-filter]
+ *   (SIM_MODEL overrides the model; GEMINI_API_KEY runs it on Gemini instead)
  *
  * No key on your machine? `bash bots/mytriplama/simulate-on-box.sh [filter]` runs this
  * on the server with the account's own stored key, which never leaves the box.
@@ -58,12 +59,19 @@ const dir = __dirname
 const ACCOUNT_TAGS = ['Customer', 'Vendor', 'Ad lead'] // what the live account has (besides Personal)
 
 async function main() {
-  let key = process.env.GEMINI_API_KEY
+  const provider: 'anthropic' | 'gemini' = process.env.ANTHROPIC_API_KEY
+    ? 'anthropic'
+    : process.env.GEMINI_API_KEY
+      ? 'gemini'
+      : ((process.env.SIM_PROVIDER as 'anthropic' | 'gemini') ?? 'anthropic')
+  const model =
+    process.env.SIM_MODEL ?? (provider === 'anthropic' ? 'claude-sonnet-5-5' : 'gemini-flash-latest')
+  let key = process.env.ANTHROPIC_API_KEY ?? process.env.GEMINI_API_KEY
   if (!key && process.env.SIM_ENCRYPTED_KEY) {
     const { decrypt } = await import('../../src/lib/whatsapp/encryption')
     key = decrypt(process.env.SIM_ENCRYPTED_KEY)
   }
-  if (!key) throw new Error('set GEMINI_API_KEY (or run simulate-on-box.sh)')
+  if (!key) throw new Error('set ANTHROPIC_API_KEY or GEMINI_API_KEY (or run simulate-on-box.sh)')
   const userPrompt = readFileSync(join(dir, 'system-prompt.txt'), 'utf8')
   const cases: Case[] = JSON.parse(readFileSync(join(dir, 'cases.json'), 'utf8'))
   const filter = process.argv[2]?.toLowerCase()
@@ -82,7 +90,7 @@ async function main() {
       try {
         const r = await generateReply({
           config: {
-            provider: 'gemini', model: 'gemini-flash-latest', apiKey: key, systemPrompt: null,
+            provider, model, apiKey: key, systemPrompt: null,
             isActive: true, autoReplyEnabled: true, autoReplyMaxPerConversation: 12,
             handoffAgentId: null, embeddingsApiKey: null,
           },
@@ -95,12 +103,12 @@ async function main() {
       } catch (err) {
         out = `ERROR: ${err instanceof Error ? err.message : err}`
         fails = ['provider error']
-        await new Promise((ok) => setTimeout(ok, 20_000 * attempt))
+        await new Promise((ok) => setTimeout(ok, (provider === 'gemini' ? 20_000 : 3_000) * attempt))
       }
     }
     results.push({ name: c.name, fails })
     console.log(`\n--- ${fails.length ? 'FAIL' : 'PASS'} ${c.name}  (expect: ${c.expect})\n${out}${fails.length ? `\n>> ${fails.join('; ')}` : ''}`)
-    await new Promise((ok) => setTimeout(ok, 10_000))
+    await new Promise((ok) => setTimeout(ok, provider === 'gemini' ? 10_000 : 500))
   }
   const bad = results.filter((r) => r.fails.length)
   console.log(`\n=== ${results.length - bad.length}/${results.length} passed`)
