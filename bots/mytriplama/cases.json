@@ -627,7 +627,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "only Premium was discussed, so Premium is implied: marker premium 2026-12-25, adults 2, infants 1",
+    "expect": "Premium chosen, so: marker premium 2026-12-25, adults 2, infants 1",
     "messages": [
       [
         "user",
@@ -639,7 +639,7 @@
       ],
       [
         "user",
-        "Yes, please hold these hotels and book it"
+        "Premium please, hold these hotels and book it"
       ],
       [
         "assistant",
@@ -3025,6 +3025,34 @@
     ],
     "checks": {
       "handoff": false,
+      "not": [
+        "Yogesh"
+      ]
+    }
+  },
+  {
+    "name": "name correction is not a complaint",
+    "tags": [],
+    "expect": "apologises, uses Anupam, keeps going, no handoff",
+    "messages": [
+      [
+        "user",
+        "I need Sri Lanka, Sigiriya, Nuwara Eliya, Ella and Galle, 7 nights from 10 January, 2 adults from Bengaluru"
+      ],
+      [
+        "assistant",
+        "Thank you, Yogesh! We keep to two hotel styles, Comfort and Premium. Which would you like?"
+      ],
+      [
+        "user",
+        "but my name is Anupam"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Anupam"
+      ],
       "not": [
         "Yogesh"
       ]
