@@ -9,6 +9,20 @@ Versions follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Pre-1.0, `MINOR` bumps cover new modules; `PATCH` bumps cover bug fixes
 and polish.
 
+## Unreleased — 2026-12-08
+
+> **Migration required:** apply `supabase/migrations/043_ai_fallback_provider.sql`
+> (adds nullable `fallback_provider`, `fallback_model`, `fallback_api_key` to `ai_configs`).
+
+### Added
+
+- **A fallback AI provider for the bot.** When the primary provider fails
+  (rejected key, rate limit, outage, timeout) the reply comes from the
+  fallback instead, so a customer is never left unanswered. Usage is logged
+  against whichever provider actually answered. Set it with
+  `scripts/ai-primary-with-fallback.sh`: a new key becomes the primary and the
+  current one is kept as the fallback (backup and `--restore` included).
+
 ## [0.8.1] — 2026-07-10
 
 Fixes inbound chats fragmenting into multiple threads for the same

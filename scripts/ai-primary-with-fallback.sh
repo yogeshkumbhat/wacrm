@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NAME="${1:?account name, e.g. FotoLama}"
 NAME_RE='^[A-Za-z0-9 ._-]+$'
 [[ "$NAME" =~ $NAME_RE ]] || { echo "bad account name" >&2; exit 2; }
-: "${VPS_ENV_FILE:?set VPS_ENV_FILE to the receiving instance's env}"
+: "${VPS_ENV_FILE:?set VPS_ENV_FILE to the env of the instance that receives webhooks}"
 APP_DIR="$(grep '^APP_DIR=' "$VPS_ENV_FILE" | cut -d= -f2- | tr -d '"')"
 PSQL='docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1'
 ACC="(select id from accounts where name='$NAME')"
