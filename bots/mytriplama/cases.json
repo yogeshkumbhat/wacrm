@@ -1090,10 +1090,15 @@
     "tags": [
       "Customer"
     ],
-    "expect": "child aged 5 to 11: no payment marker; thanks them and hands off so the expert sends the family payment link",
+    "expect": "child 8: payment marker with children 1, comfort, 2027-02-10",
     "checks": {
-      "handoff": true,
-      "paylink": false
+      "handoff": false,
+      "paylink": true,
+      "has": [
+        "\"children\"\\s*:\\s*\"?1",
+        "\"style\"\\s*:\\s*\"comfort\"",
+        "2027-02-10"
+      ]
     },
     "messages": [
       [

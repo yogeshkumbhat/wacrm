@@ -42,6 +42,7 @@ USD 35 HB, Galle Face extra bed USD 25 (one child 5-11 free sharing a bed). Basi
 | each night added / removed | Rs 2,700 | Rs 4,900 |
 
 12 and over pay the adult price. Up to 2 children per room with the parents; more goes to the
-expert. Kids 5 to 11 do not get a bot payment link yet (the site's `quoteTotalInr` refuses
-children), so the bot quotes, then hands off for booking. Under 5s go in the paylink as infants.
+expert. Since 2026-12-08 the bot payment link covers them too: mytriplama.com `quoteTotalInr` prices
+children 5 to 11 from `SRI_LANKA_CHILD_PRICING` (same figures) and refuses only more such
+children than adults. Under 5s go in the paylink as infants (free).
 Classic was dropped on 2026-12-08: the bot offers Comfort and Premium only.
