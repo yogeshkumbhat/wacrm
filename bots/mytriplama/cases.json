@@ -3086,5 +3086,28 @@
         "Sigiriya"
       ]
     }
+  },
+  {
+    "name": "no baby line for adults only",
+    "tags": [],
+    "expect": "2 adults, both styles, no baby or child line",
+    "messages": [
+      [
+        "user",
+        "Sri Lanka 8 nights from 10 Feb, 2 adults. Give me the full plan and price for both Comfort and Premium"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "83,000",
+        "1,85,000"
+      ],
+      "not": [
+        "[Bb]aby",
+        "[Cc]ot\\b",
+        "[Cc]hild"
+      ]
+    }
   }
 ]
