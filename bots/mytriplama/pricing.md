@@ -26,3 +26,22 @@ per person per night removed.
 
 Gaps: no B2B rates yet for Yala/Hambantota or Mirissa, or for the exact hotels named in the
 itinerary; transport is a published rate, not B2B. Replace these numbers when those arrive.
+
+## Children (added 2026-12-08)
+
+From the child policies in the same sheet: most hotels let **under 5s stay free** in the
+parents' room (Hilldale, Tea Bush, Lagoon, South Lake / South Beach; Blackpool and Sayura
+under 6; Misthill 3 and under; KK under 4). Ages 5 to 11 pay a supplement with an extra bed:
+South Lake / South Beach USD 25 HB, Lagoon 50% of meals + USD 15 bed, Blackpool child 6-12
+USD 35 HB, Galle Face extra bed USD 25 (one child 5-11 free sharing a bed). Basis: USD 25 a night
+(Comfort) and USD 45 (Premium), + 15% margin, 1 USD = 94.85 INR.
+
+| Child 5 to 11, extra bed, HB | Comfort | Premium |
+|---|---|---|
+| 8 nights | Rs 22,000 | Rs 39,000 |
+| each night added / removed | Rs 2,700 | Rs 4,900 |
+
+12 and over pay the adult price. Up to 2 children per room with the parents; more goes to the
+expert. Kids 5 to 11 do not get a bot payment link yet (the site's `quoteTotalInr` refuses
+children), so the bot quotes, then hands off for booking. Under 5s go in the paylink as infants.
+Classic was dropped on 2026-12-08: the bot offers Comfort and Premium only.

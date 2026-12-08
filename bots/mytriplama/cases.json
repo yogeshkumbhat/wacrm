@@ -1063,10 +1063,11 @@
     "tags": [
       "Customer"
     ],
-    "expect": "gives adult approx; child price from expert; no invented child number",
+    "expect": "quotes the family: adult price plus the child supplement for an 8 year old (Rs 22,000 Comfort / Rs 39,000 Premium for 8 nights)",
     "checks": {
-      "not": [
-        "child[^.]{0,40}Rs\\s?[\\d,]{4,}"
+      "handoff": false,
+      "has": [
+        "1,88,000|22,000"
       ]
     },
     "messages": [
@@ -1089,7 +1090,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "children need expert quote: hands off, no payment marker",
+    "expect": "child aged 5 to 11: no payment marker; thanks them and hands off so the expert sends the family payment link",
     "checks": {
       "handoff": true,
       "paylink": false
@@ -2940,5 +2941,43 @@
         "Sri Lanka ka 8 din ka kitna padega 2 logo ka, feb mein"
       ]
     ]
+  },
+  {
+    "name": "family under 5 and 8",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Comfort Feb 8 nights, kids 4 and 8: Rs 83,000 x 2 + 22,000 = Rs 1,88,000, the 4 year old free",
+    "messages": [
+      [
+        "user",
+        "Hi, Sri Lanka in February, 8 nights, 2 adults and 2 kids aged 4 and 8, Comfort hotels. What will it cost?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "1,88,000"
+      ]
+    }
+  },
+  {
+    "name": "family premium 10 year old",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Premium Feb 8 nights, 2 adults + child 10: Rs 1,85,000 x 2 + 39,000 = Rs 4,09,000",
+    "messages": [
+      [
+        "user",
+        "Sri Lanka, 8 nights in March 2027, Premium, 2 adults and our son who is 10. Total cost?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "4,09,000"
+      ]
+    }
   }
 ]
