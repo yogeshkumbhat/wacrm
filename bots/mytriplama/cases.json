@@ -3057,5 +3057,34 @@
         "Yogesh"
       ]
     }
+  },
+  {
+    "name": "hotels for a custom route",
+    "tags": [],
+    "expect": "lists Blackpool, Serenite, W15, Anasa; Sigiriya and Galle confirmed by team; no handoff",
+    "messages": [
+      [
+        "user",
+        "Sri Lanka, Sigiriya 2N, Nuwara Eliya 1N, Ella 2N, Galle 2N, 7 nights from 10 January, 2 adults from Bengaluru"
+      ],
+      [
+        "assistant",
+        "Here are both options for 7 nights from 10 January:\n- Comfort: approx Rs 75,000 per person, 2 sharing (Rs 1,50,000 for 2 adults)\n- Premium: approx Rs 1,66,000 per person, 2 sharing (Rs 3,32,000 for 2 adults)\n- Not included: flights, visa, entrance and safari fees\nWhich style would you like?"
+      ],
+      [
+        "user",
+        "Can you do one thing? Can you give me the hotel details for both the packages"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Blackpool",
+        "Serenite",
+        "W15",
+        "Anasa",
+        "Sigiriya"
+      ]
+    }
   }
 ]
