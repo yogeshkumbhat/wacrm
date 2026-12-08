@@ -8,7 +8,7 @@ import {
   type ChatMessage,
   type GenerateResult,
 } from './types'
-import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults'
+import { HANDOFF_SENTINEL, aiRequestTimeoutMs, withoutCacheBreak } from './defaults'
 import { generateOpenAi } from './providers/openai'
 import { generateAnthropic } from './providers/anthropic'
 import { generateGemini } from './providers/gemini'
@@ -51,7 +51,13 @@ async function callProvider(
   systemPrompt: string,
   messages: ChatMessage[],
 ): Promise<{ text: string; usage: AiUsage | null }> {
-  const providerArgs = { apiKey, model, systemPrompt, messages, timeoutMs: aiRequestTimeoutMs() }
+  const providerArgs = {
+    apiKey,
+    model,
+    systemPrompt: provider === 'anthropic' ? systemPrompt : withoutCacheBreak(systemPrompt),
+    messages,
+    timeoutMs: aiRequestTimeoutMs(),
+  }
   let result: { text: string; usage: AiUsage | null }
   switch (provider) {
     case 'openai':

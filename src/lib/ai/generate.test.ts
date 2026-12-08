@@ -261,3 +261,22 @@ describe('generateReply — fallback provider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('prompt caching', () => {
+  it('Claude gets the business prompt as a cached block, others get plain text', async () => {
+    const { anthropicSystem } = await import('./providers/anthropic')
+    const { buildSystemPrompt, withoutCacheBreak, CACHE_BREAK } = await import('./defaults')
+    const sys = buildSystemPrompt({ userPrompt: 'We sell trips.', mode: 'auto_reply', knowledge: ['fact'] }) + '\n\nNow: 12:00'
+    const blocks = anthropicSystem(sys)
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0].cache_control).toEqual({ type: 'ephemeral' })
+    expect(blocks[0].text).toContain('We sell trips.')
+    expect(blocks[1].text).toContain('fact')
+    expect(blocks[1].text).toContain('Now: 12:00')
+    expect(blocks[1].cache_control).toBeUndefined()
+    const plain = withoutCacheBreak(sys)
+    expect(plain).not.toContain(CACHE_BREAK)
+    expect(plain).toContain('We sell trips.')
+    expect(plain).toContain('Now: 12:00')
+  })
+})

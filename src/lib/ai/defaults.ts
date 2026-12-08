@@ -23,6 +23,14 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
  */
 export const HANDOFF_SENTINEL = '[[HANDOFF]]'
 
+/** Splits a system prompt into its cacheable prefix and the per-message rest. */
+export const CACHE_BREAK = '<<CACHE_BREAK>>'
+
+/** The system prompt as one string, without the cache marker (for providers that do not cache). */
+export function withoutCacheBreak(systemPrompt: string): string {
+  return systemPrompt.split(`\n\n${CACHE_BREAK}`).join('').split(CACHE_BREAK).join('').trim()
+}
+
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
 export const MAX_OUTPUT_TOKENS = 4096
@@ -87,6 +95,10 @@ export function buildSystemPrompt(args: {
   if (userPrompt && userPrompt.trim()) {
     parts.push(`Business context and instructions:\n${userPrompt.trim()}`)
   }
+
+  // Everything above is identical for every conversation of the account on a given day:
+  // Claude caches it (see providers/anthropic.ts). Other providers never see the marker.
+  parts.push(CACHE_BREAK)
 
   if (knowledge && knowledge.length > 0) {
     const fallback =

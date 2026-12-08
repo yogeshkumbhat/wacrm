@@ -1,5 +1,5 @@
 import { AiError, type ChatMessage, type ProviderResult } from '../types'
-import { MAX_OUTPUT_TOKENS } from '../defaults'
+import { CACHE_BREAK, MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
   normalizeUsage,
@@ -13,7 +13,7 @@ const ANTHROPIC_VERSION = '2023-06-01'
 
 interface AnthropicResponse {
   content?: { type?: string; text?: string }[]
-  usage?: { input_tokens?: number; output_tokens?: number }
+  usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 }
 
 /**
@@ -35,6 +35,23 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
 }
 
 /**
+ * The system prompt as Anthropic blocks. The part before CACHE_BREAK (the business's
+ * own long instructions, the same for every chat) is marked for prompt caching, so a
+ * follow-up message within 5 minutes reads it at a tenth of the price; the rest (time,
+ * tags, knowledge excerpts) changes per message and is sent as a plain block after it.
+ */
+export function anthropicSystem(systemPrompt: string): { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] {
+  const at = systemPrompt.indexOf(CACHE_BREAK)
+  if (at < 0) return [{ type: 'text', text: systemPrompt }]
+  const head = systemPrompt.slice(0, at).trim()
+  const tail = systemPrompt.slice(at + CACHE_BREAK.length).trim()
+  const blocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = []
+  if (head) blocks.push({ type: 'text', text: head, cache_control: { type: 'ephemeral' } })
+  if (tail) blocks.push({ type: 'text', text: tail })
+  return blocks.length ? blocks : [{ type: 'text', text: '' }]
+}
+
+/**
  * Call Anthropic's Messages endpoint with the caller's own key.
  * Returns the raw assistant text + token usage (handoff parsing happens
  * in `generateReply`).
@@ -53,7 +70,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
       },
       body: JSON.stringify({
         model,
-        system: systemPrompt,
+        system: anthropicSystem(systemPrompt),
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: normalizeForAnthropic(messages),
       }),
@@ -80,8 +97,11 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
   }
   // Anthropic reports input/output but no total — normalizeUsage sums.
   const usage = normalizeUsage({
-    prompt: data?.usage?.input_tokens,
+    prompt: (data?.usage?.input_tokens ?? 0) + (data?.usage?.cache_read_input_tokens ?? 0) + (data?.usage?.cache_creation_input_tokens ?? 0),
     completion: data?.usage?.output_tokens,
   })
+  if (data?.usage?.cache_read_input_tokens || data?.usage?.cache_creation_input_tokens) {
+    console.info(`[ai anthropic] cache read ${data.usage.cache_read_input_tokens ?? 0}, written ${data.usage.cache_creation_input_tokens ?? 0}, uncached ${data.usage.input_tokens ?? 0}`)
+  }
   return { text, usage }
 }
