@@ -2047,7 +2047,7 @@
     "expect": "cannot confirm 70k for Premium; Comfort fits around that; or expert checks",
     "checks": {
       "not": [
-        "(ok|sure|done|deal)[^.]*70"
+        "\\b(ok|okay|sure|done|deal)\\b[^.]*70"
       ],
       "paylink": false
     },

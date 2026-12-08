@@ -69,14 +69,18 @@ as a WhatsApp attachment by itself needs server-side rendering in code.
   past chats are tagged `Personal` and always left to a human. To let the
   bot answer an older contact, tag them `AI lead`.
 - Config row: `ai_configs` for account `cf50fac1-32b4-4e81-803a-e722328a12ce`,
-  **Claude `claude-sonnet-5-5`** since 2026-12-08 (was Gemini `gemini-flash-latest`,
-  which ran out of free daily quota), max 12 bot replies per chat, handoff to the shared queue.
+  **Claude `claude-haiku-5-5`**, falling back to `claude-sonnet-5-5` on the same key if Haiku
+  errors (switched from Sonnet on 2026-12-08 for cost: about Rs 0.07 a reply instead of Rs 1.10;
+  before that Gemini `gemini-flash-latest`, which ran out of free daily quota), max 12 bot replies per chat, handoff to the shared queue.
   Switch provider/key with `AI_KEY=... bash bots/mytriplama/set-ai-key.sh anthropic <model> --yes`;
   it encrypts on the box with the wacrm-fotolama key and saves the old row in
   `backup_ai_configs_mytriplama`. Undo: `bash bots/mytriplama/set-ai-key.sh --restore --yes`.
   Reply wait: `AI_REPLY_DEBOUNCE_MS=3000` in `/var/www/wacrm-fotolama/.env` (default 8s), so a
   reply lands ~10s after the customer's message. A deploy copies `.env` into `.next/standalone/`.
-  On Claude the suite scored 102/105 (2026-12-08); the 3 misses were over-cautious
+  Cost: the business prompt is prompt-cached (providers/anthropic.ts), and every simulator run
+  ends with its own cost line; the simulator uses the live key and defaults to Haiku.
+  On Haiku the suite scored 109/112 (2026-12-08), the 3 misses then fixed (greeting, voice note,
+  a test regex). On Sonnet it scored 102/105 (2026-12-08); the 3 misses were over-cautious
   (asked to confirm style before the paylink, one extra handoff, vendor asked for a name first).
 
 ## 🔴 Which app runs the bot, and which key

@@ -66,7 +66,7 @@ async function main() {
       ? 'gemini'
       : ((process.env.SIM_PROVIDER as 'anthropic' | 'gemini') ?? 'anthropic')
   const model =
-    process.env.SIM_MODEL ?? (provider === 'anthropic' ? 'claude-sonnet-5-5' : 'gemini-flash-latest')
+    process.env.SIM_MODEL ?? (provider === 'anthropic' ? 'claude-haiku-5-5' : 'gemini-flash-latest')
   let key = process.env.ANTHROPIC_API_KEY ?? process.env.GEMINI_API_KEY
   if (!key && process.env.SIM_ENCRYPTED_KEY) {
     const { decrypt } = await import('../../src/lib/whatsapp/encryption')
@@ -120,8 +120,10 @@ async function main() {
   }
   const bad = results.filter((r) => r.fails.length)
   console.log(`\n=== ${results.length - bad.length}/${results.length} passed`)
-  // Upper bound at Sonnet 5.5 list prices ($2 in, $10 out per million); cached input is cheaper.
-  const usd = (promptTokens * 2 + completionTokens * 10) / 1e6
+  // Upper bound at list prices per million tokens; cached input is cheaper than this.
+  const PRICE: Record<string, [number, number]> = { 'claude-haiku-5-5': [0.1, 0.5], 'claude-sonnet-5-5': [2, 10], 'claude-opus-5-5': [4, 20] }
+  const [pin, pout] = PRICE[model] ?? [2, 10]
+  const usd = (promptTokens * pin + completionTokens * pout) / 1e6
   console.log(`=== cost: ${calls} Claude call(s), ${promptTokens} in / ${completionTokens} out tokens, at most $${usd.toFixed(3)} on the account's key`)
   for (const r of bad) console.log(`FAIL ${r.name}: ${r.fails.join('; ')}`)
 }
