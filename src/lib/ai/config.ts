@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
-import type { AiConfig } from './types'
+import type { AiConfig, AiFallback } from './types'
 
 interface AiConfigRow {
   provider: 'openai' | 'anthropic' | 'gemini'
@@ -13,10 +13,13 @@ interface AiConfigRow {
   handoff_agent_id: string | null
   embeddings_api_key: string | null
   created_at?: string | null
+  fallback_provider?: 'openai' | 'anthropic' | 'gemini' | null
+  fallback_model?: string | null
+  fallback_api_key?: string | null
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, created_at'
+  'provider, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, created_at, fallback_provider, fallback_model, fallback_api_key'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -70,6 +73,23 @@ export async function loadAiConfig(
     }
   }
 
+  // The fallback is a safety net: if it can't be decrypted the bot still
+  // runs on the primary, so log and carry on without it.
+  let fallback: AiFallback | null = null
+  if (row.fallback_provider && row.fallback_model && row.fallback_api_key) {
+    try {
+      fallback = {
+        provider: row.fallback_provider,
+        model: row.fallback_model,
+        apiKey: decrypt(row.fallback_api_key),
+      }
+    } catch {
+      console.error(
+        `[ai config] fallback key for account ${accountId} could not be decrypted — check ENCRYPTION_KEY; running without a fallback.`,
+      )
+    }
+  }
+
   return {
     provider: row.provider,
     model: row.model,
@@ -81,6 +101,7 @@ export async function loadAiConfig(
     handoffAgentId: row.handoff_agent_id,
     embeddingsApiKey,
     configuredAt: row.created_at ?? null,
+    fallback,
   }
 }
 

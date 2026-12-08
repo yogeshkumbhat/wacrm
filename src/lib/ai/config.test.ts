@@ -49,3 +49,24 @@ describe('loadAiConfig requireActive', () => {
     ).toBeNull()
   })
 })
+
+describe('loadAiConfig fallback', () => {
+  const active = { ...ROW, is_active: true }
+
+  it('is null when no fallback columns are set', async () => {
+    expect((await loadAiConfig(dbReturning(active), 'acct'))!.fallback).toBeNull()
+  })
+
+  it('decrypts the fallback key alongside its provider and model', async () => {
+    const c = await loadAiConfig(
+      dbReturning({ ...active, fallback_provider: 'gemini', fallback_model: 'gemini-flash-latest', fallback_api_key: 'enc-g' }),
+      'acct',
+    )
+    expect(c!.fallback).toEqual({ provider: 'gemini', model: 'gemini-flash-latest', apiKey: 'plain:enc-g' })
+  })
+
+  it('ignores a half-set fallback rather than calling a provider with no key', async () => {
+    const c = await loadAiConfig(dbReturning({ ...active, fallback_provider: 'gemini', fallback_model: 'm' }), 'acct')
+    expect(c!.fallback).toBeNull()
+  })
+})

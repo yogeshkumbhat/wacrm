@@ -266,8 +266,8 @@ export async function dispatchInboundToAiReply(
       accountId,
       conversationId,
       mode: 'auto_reply',
-      provider: config.provider,
-      model: config.model,
+      provider: generated.provider ?? config.provider,
+      model: generated.model ?? config.model,
       usage,
     })
 

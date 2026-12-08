@@ -90,6 +90,8 @@ describe('generateReply — OpenAI', () => {
       text: 'Sure, happy to help!', // the em dash is rewritten (humanizeReply)
       handoff: false,
       usage: { promptTokens: 42, completionTokens: 8, totalTokens: 50 },
+      provider: 'openai',
+      model: 'gpt-test',
     })
     const [url, opts] = fetchMock.mock.calls[0]
     expect(url).toContain('api.openai.com')
@@ -149,6 +151,8 @@ describe('generateReply — Anthropic', () => {
       text: 'Hi there!',
       handoff: false,
       usage: { promptTokens: 30, completionTokens: 6, totalTokens: 36 },
+      provider: 'anthropic',
+      model: 'gpt-test',
     })
     const [url, opts] = fetchMock.mock.calls[0]
     expect(url).toContain('api.anthropic.com')
@@ -190,5 +194,70 @@ describe('generateReply — Anthropic', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body)
     expect(body.messages[0].role).toBe('user')
     expect(body.messages).toHaveLength(1)
+  })
+})
+
+describe('generateReply — fallback provider', () => {
+  const anthropicOk = () =>
+    okResponse({ content: [{ type: 'text', text: 'from claude' }], usage: { input_tokens: 3, output_tokens: 2 } })
+  const geminiOk = () =>
+    okResponse({ choices: [{ message: { content: 'from gemini' } }], usage: { prompt_tokens: 4, completion_tokens: 1, total_tokens: 5 } })
+  const withFallback = config({
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-5',
+    apiKey: 'sk-ant-primary',
+    fallback: { provider: 'gemini', model: 'gemini-flash-latest', apiKey: 'g-key' },
+  })
+  const args = { config: withFallback, systemPrompt: 'sys', messages: [{ role: 'user' as const, content: 'Hi' }] }
+
+  it('answers from the primary and never calls the fallback when the primary works', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(anthropicOk())
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply(args)
+    expect(res).toMatchObject({ text: 'from claude', provider: 'anthropic', model: 'claude-sonnet-5-5' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['a rejected key', 401],
+    ['a rate limit', 429],
+    ['an outage', 529],
+  ])('falls back to Gemini on %s and reports Gemini as the provider that answered', async (_label, status) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errResponse(status, { error: { message: 'nope' } }))
+      .mockResolvedValueOnce(geminiOk())
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply(args)
+    expect(res).toMatchObject({ text: 'from gemini', provider: 'gemini', model: 'gemini-flash-latest' })
+    expect(fetchMock.mock.calls[0][0]).toContain('api.anthropic.com')
+    expect(fetchMock.mock.calls[1][0]).toContain('generativelanguage.googleapis.com')
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer g-key')
+  })
+
+  it('falls back when the primary cannot be reached at all', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(geminiOk())
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await generateReply(args)).provider).toBe('gemini')
+  })
+
+  it('keeps the handoff sentinel working on the fallback answer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(errResponse(500, {}))
+        .mockResolvedValueOnce(okResponse({ choices: [{ message: { content: '[[HANDOFF]]' } }] })),
+    )
+    expect((await generateReply(args)).handoff).toBe(true)
+  })
+
+  it('throws the primary error when no fallback is configured', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(errResponse(401, { error: { message: 'bad key' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(
+      generateReply({ ...args, config: { ...withFallback, fallback: null } }),
+    ).rejects.toBeInstanceOf(AiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

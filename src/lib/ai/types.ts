@@ -32,6 +32,16 @@ export interface AiConfig {
   /** When the account first configured AI (`ai_configs.created_at`). The
    *  coexistence audience gate treats contacts older than this as personal. */
   configuredAt?: string | null
+  /** A second provider tried when the primary call fails (key, quota,
+   *  outage, timeout). Null when none is configured. */
+  fallback?: AiFallback | null
+}
+
+/** The decrypted fallback provider. */
+export interface AiFallback {
+  provider: AiProvider
+  model: string
+  apiKey: string
 }
 
 /** A single conversation turn in the shape both providers accept. */
@@ -68,6 +78,10 @@ export interface GenerateResult {
   ignore?: boolean
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
+  /** Which provider/model actually answered (the fallback's when the
+   *  primary failed). Absent only from parseGeneration's direct callers. */
+  provider?: AiProvider
+  model?: string
 }
 
 /**
