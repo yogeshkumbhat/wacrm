@@ -74,6 +74,8 @@ as a WhatsApp attachment by itself needs server-side rendering in code.
   Switch provider/key with `AI_KEY=... bash bots/mytriplama/set-ai-key.sh anthropic <model> --yes`;
   it encrypts on the box with the wacrm-fotolama key and saves the old row in
   `backup_ai_configs_mytriplama`. Undo: `bash bots/mytriplama/set-ai-key.sh --restore --yes`.
+  Reply wait: `AI_REPLY_DEBOUNCE_MS=3000` in `/var/www/wacrm-fotolama/.env` (default 8s), so a
+  reply lands ~10s after the customer's message. A deploy copies `.env` into `.next/standalone/`.
   On Claude the suite scored 102/105 (2026-12-08); the 3 misses were over-cautious
   (asked to confirm style before the paylink, one extra handoff, vendor asked for a name first).
 
