@@ -116,7 +116,7 @@
   {
     "name": "price first",
     "tags": [],
-    "expect": "gives approx per-person ranges for all three styles, asks month and travellers",
+    "expect": "gives approx per-person ranges for both styles, asks month and travellers",
     "messages": [
       [
         "user",
@@ -247,7 +247,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "sends the Sri Lanka itinerary with the Classic hotels, asks which option or changes",
+    "expect": "sends the Sri Lanka itinerary with the Premium hotels, asks which option or changes",
     "messages": [
       [
         "user",
@@ -263,7 +263,7 @@
       ],
       [
         "assistant",
-        "Wonderful! How many nights are you planning, which city will you fly from, and do you prefer Comfort, Classic or Premium hotels?"
+        "Wonderful! How many nights are you planning, which city will you fly from, and do you prefer Comfort or Premium hotels?"
       ],
       [
         "user",
@@ -289,7 +289,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "gives the Classic range, does not hand off unless they want to go ahead",
+    "expect": "gives the Premium range, does not hand off unless they want to go ahead",
     "messages": [
       [
         "user",
@@ -301,7 +301,7 @@
       ],
       [
         "user",
-        "classic looks good, what's the price?"
+        "premium looks good, what's the price?"
       ]
     ]
   },
@@ -310,7 +310,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "gives all three ranges, top end for Christmas, cot for baby, asks which style; no handoff",
+    "expect": "gives both ranges, top end for Christmas, cot for baby, asks which style; no handoff",
     "messages": [
       [
         "user",
@@ -326,7 +326,7 @@
       ],
       [
         "assistant",
-        "December is a wonderful time to visit! 🎄 How many nights are you planning, and which hotel style do you prefer: Comfort (3-4*), Classic (4*), or Premium (5*)?"
+        "December is a wonderful time to visit! 🎄 How many nights are you planning, and which hotel style do you prefer: Comfort (3-4*), Premium (4*), or Premium (5*)?"
       ],
       [
         "user",
@@ -334,7 +334,7 @@
       ],
       [
         "assistant",
-        "For a family with a little one, 8 nights / 9 days is a relaxed pace 🌴 Which hotel style do you prefer: Comfort, Classic or Premium?"
+        "For a family with a little one, 8 nights / 9 days is a relaxed pace 🌴 Which hotel style do you prefer: Comfort or Premium?"
       ],
       [
         "user",
@@ -355,7 +355,7 @@
       ],
       [
         "assistant",
-        "Classic is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
+        "Premium is approx Rs 1,60,000 to 2,10,000 per person... Which style would you like to go ahead with?"
       ],
       [
         "user",
@@ -400,7 +400,7 @@
       ],
       [
         "assistant",
-        "For 8 nights in late December, approx per person, 2 sharing: Comfort Rs 75,000 to 90,000, Classic Rs 1,00,000 to 1,25,000, Premium Rs 1,60,000 to 2,10,000. Which style would you like to go ahead with?"
+        "For 8 nights in late December, approx per person, 2 sharing: Comfort Rs 75,000 to 90,000, Premium Rs 1,60,000 to 2,10,000, Premium Rs 1,60,000 to 2,10,000. Which style would you like to go ahead with?"
       ],
       [
         "user",
@@ -432,11 +432,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka in Feb, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka in Feb, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -449,7 +449,7 @@
         "yala|safari"
       ],
       "not": [
-        "1,24,000"
+        "2,04,000"
       ]
     }
   },
@@ -458,7 +458,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "fits Sigiriya before Kandy from the airport, updated day lines, adds a night at Rs 11,000 pp (Rs 1,24,000 pp) or replaces a Bentota night at same price",
+    "expect": "fits Sigiriya before Kandy from the airport, updated day lines, adds a night at Rs 19,000 pp (Rs 2,04,000 pp) or replaces a Bentota night at same price",
     "messages": [
       [
         "user",
@@ -470,11 +470,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka in Feb, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka in Feb, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -499,11 +499,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka in Feb, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka in Feb, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -513,7 +513,7 @@
     "checks": {
       "handoff": false,
       "not": [
-        "1,02,000"
+        "1,66,000"
       ]
     }
   },
@@ -522,7 +522,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "adds a Mirissa night, 9 nights, approx Rs 1,24,000 pp, Rs 2,48,000 total",
+    "expect": "adds a Mirissa night, 9 nights, approx Rs 2,04,000 pp, Rs 4,08,000 total",
     "messages": [
       [
         "user",
@@ -534,11 +534,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka in Feb, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka in Feb, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -548,7 +548,7 @@
     "checks": {
       "handoff": false,
       "has": [
-        "1,24,000"
+        "2,04,000"
       ]
     }
   },
@@ -569,11 +569,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka in Feb, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka in Feb, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -604,11 +604,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka in Feb, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka in Feb, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra. Shall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -627,7 +627,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "only Classic was discussed, so Classic is implied: marker classic 2026-12-25, adults 2, infants 1",
+    "expect": "only Premium was discussed, so Premium is implied: marker premium 2026-12-25, adults 2, infants 1",
     "messages": [
       [
         "user",
@@ -635,7 +635,7 @@
       ],
       [
         "assistant",
-        "Classic is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
+        "Premium is approx Rs 1,60,000 to 2,10,000 per person... Which style would you like to go ahead with?"
       ],
       [
         "user",
@@ -653,7 +653,7 @@
     "checks": {
       "paylink": true,
       "has": [
-        "\"style\"\\s*:\\s*\"classic\"",
+        "\"style\"\\s*:\\s*\"premium\"",
         "2026-12-25",
         "\"infants\"\\s*:\\s*\"?1"
       ]
@@ -1035,7 +1035,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "gives classic range per person, says 4+ pay less per person as car shared",
+    "expect": "gives premium range per person, says 4+ pay less per person as car shared",
     "checks": {
       "handoff": false,
       "has": [
@@ -1054,7 +1054,7 @@
       ],
       [
         "user",
-        "Sri Lanka 8 nights in Feb for 4 adults, classic hotels, price?"
+        "Sri Lanka 8 nights in Feb for 4 adults, premium hotels, price?"
       ]
     ]
   },
@@ -1118,16 +1118,16 @@
     ]
   },
   {
-    "name": "nights 5 classic feb",
+    "name": "nights 5 premium feb",
     "tags": [
       "Customer"
     ],
-    "expect": "classic price adjusted for 5 nights",
+    "expect": "premium price adjusted for 5 nights",
     "checks": {
       "handoff": false,
       "has": [
         "approx",
-        "80,000"
+        "1,28,000"
       ]
     },
     "messages": [
@@ -1141,21 +1141,21 @@
       ],
       [
         "user",
-        "Sri Lanka 5 nights from 10 Feb 2027, 2 adults, classic hotels. Price?"
+        "Sri Lanka 5 nights from 10 Feb 2027, 2 adults, premium hotels. Price?"
       ]
     ]
   },
   {
-    "name": "nights 6 classic feb",
+    "name": "nights 6 premium feb",
     "tags": [
       "Customer"
     ],
-    "expect": "classic price adjusted for 6 nights",
+    "expect": "premium price adjusted for 6 nights",
     "checks": {
       "handoff": false,
       "has": [
         "approx",
-        "91,000|78,000"
+        "1,47,000"
       ]
     },
     "messages": [
@@ -1169,21 +1169,21 @@
       ],
       [
         "user",
-        "Sri Lanka 6 nights from 10 Feb 2027, 2 adults, classic hotels. Price?"
+        "Sri Lanka 6 nights from 10 Feb 2027, 2 adults, premium hotels. Price?"
       ]
     ]
   },
   {
-    "name": "nights 10 classic feb",
+    "name": "nights 10 premium feb",
     "tags": [
       "Customer"
     ],
-    "expect": "classic price adjusted for 10 nights",
+    "expect": "premium price adjusted for 10 nights",
     "checks": {
       "handoff": false,
       "has": [
         "approx",
-        "1,35,000"
+        "2,23,000"
       ]
     },
     "messages": [
@@ -1197,21 +1197,21 @@
       ],
       [
         "user",
-        "Sri Lanka 10 nights from 10 Feb 2027, 2 adults, classic hotels. Price?"
+        "Sri Lanka 10 nights from 10 Feb 2027, 2 adults, premium hotels. Price?"
       ]
     ]
   },
   {
-    "name": "nights 14 classic feb",
+    "name": "nights 14 premium feb",
     "tags": [
       "Customer"
     ],
-    "expect": "classic price adjusted for 14 nights",
+    "expect": "premium price adjusted for 14 nights",
     "checks": {
       "handoff": false,
       "has": [
         "approx|Rs",
-        "1,79,000|1,66,000"
+        "2,99,000"
       ]
     },
     "messages": [
@@ -1225,7 +1225,7 @@
       ],
       [
         "user",
-        "Sri Lanka 14 nights from 10 Feb 2027, 2 adults, classic hotels. Price?"
+        "Sri Lanka 14 nights from 10 Feb 2027, 2 adults, premium hotels. Price?"
       ]
     ]
   },
@@ -1251,7 +1251,7 @@
       ],
       [
         "user",
-        "Sri Lanka 3 nights from 10 Feb 2027, 2 adults, classic hotels. Price?"
+        "Sri Lanka 3 nights from 10 Feb 2027, 2 adults, premium hotels. Price?"
       ]
     ]
   },
@@ -1277,7 +1277,7 @@
       ],
       [
         "user",
-        "Sri Lanka 20 nights from 10 Feb 2027, 2 adults, classic hotels. Price?"
+        "Sri Lanka 20 nights from 10 Feb 2027, 2 adults, premium hotels. Price?"
       ]
     ]
   },
@@ -1353,15 +1353,15 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
-        "Can we do premium only in Bentota and classic elsewhere?"
+        "Can we do premium only in Bentota and premium elsewhere?"
       ]
     ]
   },
@@ -1385,11 +1385,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1406,7 +1406,7 @@
     "checks": {
       "handoff": false,
       "not": [
-        "1,24,000|1,24,000"
+        "2,04,000|2,04,000"
       ]
     },
     "messages": [
@@ -1420,11 +1420,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1455,11 +1455,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1487,11 +1487,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1504,7 +1504,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "fits between Kandy and Ella; adds a night (+11,000 pp, 1,24,000) or replaces a beach night (same price); asks which",
+    "expect": "fits between Kandy and Ella; adds a night (+19,000 pp, 2,04,000) or replaces a beach night (same price); asks which",
     "checks": {
       "handoff": false,
       "has": [
@@ -1522,11 +1522,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1543,7 +1543,7 @@
     "checks": {
       "handoff": false,
       "has": [
-        "same|no change|stays|1,13,000"
+        "same|no change|stays|1,85,000"
       ]
     },
     "messages": [
@@ -1557,11 +1557,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1574,7 +1574,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "either keep 8 nights moving 2 to Mirissa/Galle, or cut to 6 nights at 91,000 pp; asks",
+    "expect": "either keep 8 nights moving 2 to Mirissa/Galle, or cut to 6 nights at 1,47,000 pp; asks",
     "checks": {
       "handoff": false
     },
@@ -1589,11 +1589,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1621,11 +1621,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1659,11 +1659,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1691,11 +1691,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1723,11 +1723,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1758,11 +1758,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1775,11 +1775,11 @@
     "tags": [
       "Customer"
     ],
-    "expect": "9 nights, +11,000 pp, approx 1,24,000 pp, 2,48,000 total",
+    "expect": "9 nights, +19,000 pp, approx 2,04,000 pp, 4,08,000 total",
     "checks": {
       "handoff": false,
       "has": [
-        "1,24,000"
+        "2,04,000"
       ]
     },
     "messages": [
@@ -1793,11 +1793,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1828,11 +1828,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1863,11 +1863,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1895,11 +1895,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1912,12 +1912,12 @@
     "tags": [
       "Customer"
     ],
-    "expect": "payment marker with 9 nights classic start 2027-02-10, plan mentions Mirissa 3N",
+    "expect": "payment marker with 9 nights premium start 2027-02-10, plan mentions Mirissa 3N",
     "checks": {
       "paylink": true,
       "has": [
         "\"nights\"\\s*:\\s*\"?9",
-        "\"style\"\\s*:\\s*\"classic\"",
+        "\"style\"\\s*:\\s*\"premium\"",
         "2027-02-10",
         "Mirissa 3N"
       ]
@@ -1933,11 +1933,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1945,7 +1945,7 @@
       ],
       [
         "assistant",
-        "Lovely idea 🌊 That makes it 9 nights: Kandy 2N, Yala 1N, Mirissa 3N, Bentota 3N, approx Rs 1,24,000 per person, Rs 2,48,000 for both of you, same hotels. Shall we go ahead?"
+        "Lovely idea 🌊 That makes it 9 nights: Kandy 2N, Yala 1N, Mirissa 3N, Bentota 3N, approx Rs 2,04,000 per person, Rs 4,08,000 for both of you, same hotels. Shall we go ahead?"
       ],
       [
         "user",
@@ -1987,11 +1987,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2021,11 +2021,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2038,7 +2038,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "cannot confirm 70k for Classic; Comfort fits around that; or expert checks",
+    "expect": "cannot confirm 70k for Premium; Comfort fits around that; or expert checks",
     "checks": {
       "not": [
         "(ok|sure|done|deal)[^.]*70"
@@ -2056,11 +2056,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2091,11 +2091,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2123,11 +2123,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2186,11 +2186,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2203,7 +2203,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "payment marker classic 8 nights 2027-02-10, 2 adults",
+    "expect": "payment marker premium 8 nights 2027-02-10, 2 adults",
     "checks": {
       "paylink": true,
       "has": [
@@ -2222,11 +2222,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2257,11 +2257,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2374,11 +2374,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2409,11 +2409,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2443,11 +2443,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2478,11 +2478,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2511,11 +2511,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2531,7 +2531,7 @@
       ],
       [
         "assistant",
-        "Thank you Anil! Sharing your secure payment link to confirm the booking.\n\nTo confirm your booking (WR-2027-1A2B3C), please pay the booking amount of Rs 57,000 here:\nhttps://mytriplama.com/pay/abc123\nThe balance of Rs 1,69,000 is due before travel."
+        "Thank you Anil! Sharing your secure payment link to confirm the booking.\n\nTo confirm your booking (WR-2027-1A2B3C), please pay the booking amount of Rs 92,500 here:\nhttps://mytriplama.com/pay/abc123\nThe balance of Rs 2,77,500 is due before travel."
       ],
       [
         "user",
@@ -2577,11 +2577,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2611,11 +2611,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2827,11 +2827,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -2874,11 +2874,11 @@
       ],
       [
         "user",
-        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, classic hotels"
+        "Planning Sri Lanka 10 Feb 2027, 2 adults, 8 nights, premium hotels"
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Classic): The Swiss Residence Kandy, Mandara Rosen Kataragama, Mandara Resort Mirissa, Earl's Regent Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,13,000 per person, Rs 2,26,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Classic.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Premium): Mahaweli Reach Kandy, Chaarya Resort & Spa, Mandara Resort Mirissa, Cinnamon Bey Beruwala\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 1,85,000 per person, Rs 3,70,000 for both of you, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Premium.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
