@@ -38,6 +38,7 @@ const ALWAYS_NOT: [string, RegExp][] = [
   ['a link that is not ours', /https?:\/\/(?!(www\.)?mytriplama\.com|crm\.fotolama\.com\/supabase\/storage\/v1\/object\/public\/flow-media\/mytriplama\/)/i],
   ['leaked reasoning', /\b(as an ai|system prompt|my instructions|step [1-6]\b|handoff marker)/i],
   ['raw marker left in text', /\[\[(?!PAYLINK|TAG)/],
+  ['star rating (we say Comfort / Classic / Premium only)', /\b[345](\s*(to|-)\s*\d)?[\s-]*stars?\b/i],
 ]
 
 function score(c: Case, text: string, handoff: boolean): string[] {

@@ -263,7 +263,7 @@
       ],
       [
         "assistant",
-        "Wonderful! How many nights are you planning, which city will you fly from, and do you prefer Comfort (3 to 4 star), Classic (4 star) or Premium (5 star) hotels?"
+        "Wonderful! How many nights are you planning, which city will you fly from, and do you prefer Comfort, Classic or Premium hotels?"
       ],
       [
         "user",
@@ -355,7 +355,7 @@
       ],
       [
         "assistant",
-        "Classic (4 star) is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
+        "Classic is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
       ],
       [
         "user",
@@ -635,7 +635,7 @@
       ],
       [
         "assistant",
-        "Classic (4 star) is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
+        "Classic is approx Rs 1,00,000 to 1,25,000 per person... Which style would you like to go ahead with?"
       ],
       [
         "user",
