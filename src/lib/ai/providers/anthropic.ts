@@ -52,6 +52,20 @@ export function anthropicSystem(systemPrompt: string): { type: 'text'; text: str
 }
 
 /**
+ * Sonnet 5.5 thinks before every answer by default at `high` effort, and that hidden
+ * thinking is billed as output. A WhatsApp reply needs none of it: measured on the
+ * FotoLama prompt, `between_tools` (no up-front thinking) at `low` effort cut output
+ * tokens by ~58% with replies as good or better. Other models keep their defaults,
+ * because `between_tools` is not a thinking type they all accept.
+ */
+export function anthropicReplyTuning(model: string): { thinking?: { type: 'between_tools' }; output_config?: { effort: 'low' } } {
+  if (/^claude-sonnet-5-5(\b|$)/.test(model)) {
+    return { thinking: { type: 'between_tools' }, output_config: { effort: 'low' } }
+  }
+  return {}
+}
+
+/**
  * Call Anthropic's Messages endpoint with the caller's own key.
  * Returns the raw assistant text + token usage (handoff parsing happens
  * in `generateReply`).
@@ -73,6 +87,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
         system: anthropicSystem(systemPrompt),
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: normalizeForAnthropic(messages),
+        ...anthropicReplyTuning(model),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
