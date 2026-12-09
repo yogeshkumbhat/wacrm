@@ -3109,5 +3109,35 @@
         "[Cc]hild"
       ]
     }
+  },
+  {
+    "name": "style difference readable",
+    "tags": [],
+    "expect": "compares Comfort and Premium hotels as bullet lines with blank lines, not one paragraph",
+    "messages": [
+      [
+        "user",
+        "Looking for SriLanka for 9 nights, January, 2 adults 1 baby from Bangalore"
+      ],
+      [
+        "assistant",
+        "Thank you! Sri Lanka for 9 nights in January sounds lovely 🌴 Would you prefer Comfort or Premium hotels? Once you choose, I'll send you the day-by-day plan and price."
+      ],
+      [
+        "user",
+        "Whats the difference among those"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "\\n- ",
+        "\\n\\n"
+      ],
+      "not": [
+        "Rivendell Hotel Kandy, Magampura",
+        "\\n- [^\\n]*\\), [^\\n]*\\("
+      ]
+    }
   }
 ]
