@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildHandoffSummary } from './handoff'
+import { buildHandoffSummary, holdingReplyDue, HOLDING_REPLY } from './handoff'
 
 describe('buildHandoffSummary', () => {
   it('notes the reply count and quotes the last customer message', () => {
@@ -62,5 +62,36 @@ describe('buildHandoffSummary', () => {
       replyCount: 0,
     })
     expect(summary).toBe('🤖 AI agent handed off without replying.')
+  })
+})
+
+describe('holdingReplyDue', () => {
+  const now = new Date('2026-12-09T08:13:36Z')
+  const ago = (min: number) => new Date(now.getTime() - min * 60_000)
+  const summary = '🤖 AI agent handed off after 3 replies. Last customer message: “Bangalore 7 nights”'
+  const bhanu = [
+    { sender: 'customer', text: 'How long will it take', at: ago(0) },
+    { sender: 'bot', text: 'Our travel expert will design a personalised plan and share the quote with you here shortly.', at: ago(7) },
+    { sender: 'customer', text: 'Bangalore 7 nights', at: ago(7) },
+  ]
+
+  it('answers a customer who writes again after the AI handed off (the Bhutan chat)', () => {
+    expect(holdingReplyDue({ handoffSummary: summary, recent: bhanu, now })).toBe(true)
+  })
+  it('stays quiet once a person from the team has replied', () => {
+    expect(holdingReplyDue({ handoffSummary: summary, recent: [bhanu[0], { sender: 'agent', text: 'Hi, sharing soon', at: ago(2) }, ...bhanu.slice(1)], now })).toBe(false)
+  })
+  it('sends it once per three hours, not to every nudge', () => {
+    const held = [{ sender: 'customer', text: 'hello?', at: ago(0) }, { sender: 'bot', text: HOLDING_REPLY, at: ago(30) }, ...bhanu]
+    expect(holdingReplyDue({ handoffSummary: summary, recent: held, now })).toBe(false)
+    held[1].at = ago(181)
+    expect(holdingReplyDue({ handoffSummary: summary, recent: held, now })).toBe(true)
+  })
+  it('never for a chat a person paused or one that hit the reply cap', () => {
+    expect(holdingReplyDue({ handoffSummary: null, recent: bhanu, now })).toBe(false)
+    expect(holdingReplyDue({ handoffSummary: '🤖 AI agent reached its 12-reply limit and asked the customer to call.', recent: bhanu, now })).toBe(false)
+  })
+  it('only answers a customer message', () => {
+    expect(holdingReplyDue({ handoffSummary: summary, recent: bhanu.slice(1), now })).toBe(false)
   })
 })

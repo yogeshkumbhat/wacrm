@@ -4,7 +4,7 @@ import { buildConversationContext } from './context'
 import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
-import { buildHandoffSummary } from './handoff'
+import { buildHandoffSummary, holdingReplyDue, HOLDING_REPLY } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import { engineSendMedia, engineSendText } from '@/lib/flows/meta-send'
@@ -140,12 +140,31 @@ export async function dispatchInboundToAiReply(
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_handoff_summary')
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
-    if (conv.ai_autoreply_disabled) return // handed off / turned off here
+    if (conv.ai_autoreply_disabled) {
+      // Handed off / turned off here. If the AI handed it off and nobody from
+      // the team has answered yet, a customer writing again gets a short
+      // holding line instead of silence (see holdingReplyDue).
+      const { data: rows } = await db
+        .from('messages')
+        .select('sender_type, content_text, created_at')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: false })
+        .limit(30)
+      const recent = (rows ?? []).map((r) => ({
+        sender: String(r.sender_type),
+        text: String(r.content_text ?? ''),
+        at: new Date(r.created_at as string),
+      }))
+      if (holdingReplyDue({ handoffSummary: conv.ai_handoff_summary ?? null, recent, now: new Date() })) {
+        await engineSendText({ accountId, userId: configOwnerUserId, conversationId, contactId, text: HOLDING_REPLY, aiGenerated: true })
+      }
+      return
+    }
 
     // On a coexistence number, never answer the owner's own people
     // (family, friends, past chats) — only leads. See ./audience.ts.
