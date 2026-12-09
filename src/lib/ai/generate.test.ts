@@ -280,3 +280,15 @@ describe('prompt caching', () => {
     expect(plain).toContain('Now: 12:00')
   })
 })
+
+describe('reply tuning', () => {
+  it('Sonnet 5.5 skips up-front thinking at low effort; other models are left alone', async () => {
+    const { anthropicReplyTuning } = await import('./providers/anthropic')
+    expect(anthropicReplyTuning('claude-sonnet-5-5')).toEqual({
+      thinking: { type: 'between_tools' },
+      output_config: { effort: 'low' },
+    })
+    expect(anthropicReplyTuning('claude-haiku-5-5')).toEqual({})
+    expect(anthropicReplyTuning('claude-sonnet-5')).toEqual({})
+  })
+})
