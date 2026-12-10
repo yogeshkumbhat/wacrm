@@ -7,7 +7,7 @@ describe('extractDocuments', () => {
   it('turns the proposal line into a document and keeps the rest', () => {
     const r = extractDocuments(`Here is your plan.\n- Total: approx Rs 1,50,600\nYour full proposal with photos: ${PDF}\nShall we go ahead?`)
     expect(r.text).toBe('Here is your plan.\n- Total: approx Rs 1,50,600\nShall we go ahead?')
-    expect(r.documents).toEqual([{ url: PDF, filename: 'MyTripLama-SriLanka-8N9D-Comfort.pdf', caption: 'Your full proposal with photos' }])
+    expect(r.documents).toEqual([{ kind: 'document', url: PDF, filename: 'MyTripLama-SriLanka-8N9D-Comfort.pdf', caption: 'Your full proposal with photos' }])
   })
   it('leaves other links alone', () => {
     const r = extractDocuments('See https://mytriplama.com/pay/abc and https://example.com/a.pdf')
@@ -18,5 +18,34 @@ describe('extractDocuments', () => {
     const r = extractDocuments(`Comfort: ${PDF}\nPremium: ${PDF.replace('Comfort', 'Premium')}`)
     expect(r.documents.map((d) => d.caption)).toEqual(['Comfort', 'Premium'])
     expect(r.text).toBe('')
+  })
+  it('turns a tutorial video line into a WhatsApp video with its caption', () => {
+    const MP4 = 'https://dashboard.fotolama.com/tutorial-videos/intro-host.mp4'
+    const r = extractDocuments(`Here's a 75 second walkthrough for hosts:\n${MP4}\nWant me to set up your free trial?`)
+    expect(r.documents).toEqual([{ kind: 'video', url: MP4, filename: 'intro-host.mp4', caption: '' }])
+    expect(r.text).toBe("Here's a 75 second walkthrough for hosts:\nWant me to set up your free trial?")
+  })
+  it('keeps the label on a same-line video', () => {
+    const r = extractDocuments('How FotoLama works for photographers: https://dashboard.fotolama.com/tutorial-videos/intro.mp4')
+    expect(r.documents[0]).toMatchObject({ kind: 'video', caption: 'How FotoLama works for photographers' })
+    expect(r.text).toBe('')
+  })
+  it('never turns a plain http mp4 into media', () => {
+    const r = extractDocuments('old link http://example.com/a.mp4')
+    expect(r.documents).toEqual([])
+  })
+  it('sends a sales-kit brochure as a document and a comparison card as an image', () => {
+    const PDF2 = 'https://dashboard.fotolama.com/sales-kit/fotolama-pricing-hosts.pdf'
+    const JPG = 'https://dashboard.fotolama.com/sales-kit/quality-comparison-1.jpg'
+    const r = extractDocuments(`Here are our host plans: ${PDF2}\nSame photo, zoomed in: ${JPG}\nWhich one fits?`)
+    expect(r.documents).toEqual([
+      { kind: 'document', url: PDF2, filename: 'fotolama-pricing-hosts.pdf', caption: 'Here are our host plans' },
+      { kind: 'image', url: JPG, filename: 'quality-comparison-1.jpg', caption: 'Same photo, zoomed in' },
+    ])
+    expect(r.text).toBe('Which one fits?')
+  })
+  it('leaves images outside a sales kit as text', () => {
+    const r = extractDocuments('look https://example.com/photo.jpg')
+    expect(r.documents).toEqual([])
   })
 })

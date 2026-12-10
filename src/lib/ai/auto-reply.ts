@@ -446,7 +446,8 @@ export async function dispatchInboundToAiReply(
 
     // Belt and braces: no control marker ever reaches a customer.
     const clean = stripBooking(text).replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim()
-    // Proposal PDFs go as WhatsApp documents (a file card), after the text.
+    // Proposal PDFs go as WhatsApp documents (a file card) and tutorial videos as
+    // WhatsApp videos (an inline player), after the text.
     const { text: body, documents } = extractDocuments(clean)
     if (body) {
       await engineSendText({ accountId, userId: configOwnerUserId, conversationId, contactId, text: body, aiGenerated: true })
@@ -455,10 +456,13 @@ export async function dispatchInboundToAiReply(
       try {
         await engineSendMedia({
           accountId, userId: configOwnerUserId, conversationId, contactId,
-          kind: 'document', link: doc.url, filename: doc.filename, caption: doc.caption || undefined,
+          kind: doc.kind, link: doc.url,
+          // WhatsApp shows a filename only on documents; a video carries its caption.
+          filename: doc.kind === 'document' ? doc.filename : undefined,
+          caption: doc.caption || undefined,
         })
       } catch (err) {
-        console.error('[ai auto-reply] document send failed, sending the link:', err)
+        console.error(`[ai auto-reply] ${doc.kind} send failed, sending the link:`, err)
         await engineSendText({
           accountId, userId: configOwnerUserId, conversationId, contactId,
           text: doc.caption ? `${doc.caption}: ${doc.url}` : doc.url, aiGenerated: true,
