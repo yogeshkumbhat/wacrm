@@ -34,6 +34,21 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
   return merged
 }
 
+/** One turn in Anthropic's shape: a plain string, or image blocks then the text. */
+export function anthropicMessage(m: ChatMessage): { role: ChatMessage['role']; content: unknown } {
+  if (!m.images?.length) return { role: m.role, content: m.content }
+  return {
+    role: m.role,
+    content: [
+      ...m.images.map((img) => ({
+        type: 'image',
+        source: { type: 'base64', media_type: img.mediaType, data: img.data },
+      })),
+      { type: 'text', text: m.content },
+    ],
+  }
+}
+
 /**
  * The system prompt as Anthropic blocks. The part before CACHE_BREAK (the business's
  * own long instructions, the same for every chat) is marked for prompt caching, so a
@@ -86,7 +101,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
         model,
         system: anthropicSystem(systemPrompt),
         max_tokens: MAX_OUTPUT_TOKENS,
-        messages: normalizeForAnthropic(messages),
+        messages: normalizeForAnthropic(messages).map(anthropicMessage),
         ...anthropicReplyTuning(model),
       }),
       signal: AbortSignal.timeout(timeoutMs),

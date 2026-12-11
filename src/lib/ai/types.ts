@@ -44,10 +44,20 @@ export interface AiFallback {
   apiKey: string
 }
 
+/** A photo the customer sent, already downloaded, ready for a vision model. */
+export interface ChatImage {
+  /** image/jpeg · image/png · image/gif · image/webp — what every provider accepts. */
+  mediaType: string
+  /** Base64 bytes. Sent inline because the stored URL may be a proxy only we can read. */
+  data: string
+}
+
 /** A single conversation turn in the shape both providers accept. */
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
+  /** Customer photos in this turn. Only ever set on `user` turns. */
+  images?: ChatImage[]
 }
 
 /**

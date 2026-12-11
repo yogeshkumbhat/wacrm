@@ -970,7 +970,9 @@ async function processMessage(
     })
   }
 
-  if (!flowConsumed && !interactiveReplyId && inboundText.trim()) {
+  // A photo with no caption is still something the person said: the
+  // model sees the picture itself (context.ts), so answer it too.
+  if (!flowConsumed && !interactiveReplyId && (inboundText.trim() || message.type === 'image')) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,

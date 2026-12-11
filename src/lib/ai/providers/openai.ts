@@ -1,4 +1,4 @@
-import { AiError, type ProviderResult } from '../types'
+import { AiError, type ChatMessage, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
@@ -32,6 +32,21 @@ export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult
   })
 }
 
+/** One turn in Chat Completions shape; photos become data-URL `image_url` parts. */
+export function openAiMessage(m: ChatMessage): { role: ChatMessage['role']; content: unknown } {
+  if (!m.images?.length) return { role: m.role, content: m.content }
+  return {
+    role: m.role,
+    content: [
+      { type: 'text', text: m.content },
+      ...m.images.map((img) => ({
+        type: 'image_url',
+        image_url: { url: `data:${img.mediaType};base64,${img.data}` },
+      })),
+    ],
+  }
+}
+
 /** Anything that speaks OpenAI's Chat Completions shape (OpenAI itself,
  *  Gemini's OpenAI-compatible endpoint). `tokenParam` differs: OpenAI's
  *  newer models want `max_completion_tokens`, Gemini wants `max_tokens`. */
@@ -59,7 +74,7 @@ export async function generateOpenAiCompatible(
         model,
         messages: [
           { role: 'system', content: systemPrompt },
-          ...mergeConsecutive(messages),
+          ...mergeConsecutive(messages).map(openAiMessage),
         ],
         [opts.tokenParam]: MAX_OUTPUT_TOKENS,
         ...(opts.extraBody ?? {}),
