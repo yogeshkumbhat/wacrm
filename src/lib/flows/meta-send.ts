@@ -156,6 +156,17 @@ export async function engineSendText(
   return { whatsapp_message_id: waMessageId }
 }
 
+/** MIME type for a sent link, from its extension (the inbox uses it for the file card). */
+export function mediaTypeFor(kind: MediaKind, link: string): string | null {
+  const ext = (link.split('?')[0].split('.').pop() || '').toLowerCase()
+  const byExt: Record<string, string> = {
+    mp4: 'video/mp4', '3gp': 'video/3gpp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+    webp: 'image/webp', pdf: 'application/pdf',
+  }
+  if (byExt[ext]) return byExt[ext]
+  return kind === 'video' ? 'video/mp4' : kind === 'image' ? 'image/jpeg' : null
+}
+
 interface SendMediaEngineArgs {
   accountId: string
   userId: string
@@ -259,6 +270,10 @@ export async function engineSendMedia(
     sender_type: 'bot',
     content_type: args.kind,
     content_text: args.caption ?? null,
+    // The inbox renders a media bubble from media_url; without it the bot's
+    // own videos and brochures showed as empty bubbles in the CRM.
+    media_url: args.link,
+    media_type: mediaTypeFor(args.kind, args.link),
     message_id: waMessageId,
     status: 'sent',
   })
