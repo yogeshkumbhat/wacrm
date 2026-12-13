@@ -8,7 +8,7 @@ import { buildHandoffSummary, holdingReplyDue, HOLDING_REPLY } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import { engineSendMedia, engineSendText } from '@/lib/flows/meta-send'
-import { extractDocuments } from './documents'
+import { extractDocuments, planReplySends } from './documents'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
 import {
@@ -449,10 +449,13 @@ export async function dispatchInboundToAiReply(
     // Proposal PDFs go as WhatsApp documents (a file card) and tutorial videos as
     // WhatsApp videos (an inline player), after the text.
     const { text: body, documents } = extractDocuments(clean)
-    if (body) {
-      await engineSendText({ accountId, userId: configOwnerUserId, conversationId, contactId, text: body, aiGenerated: true })
-    }
-    for (const doc of documents) {
+    // One bubble when one attachment can carry the text (planReplySends).
+    for (const send of planReplySends(body, documents)) {
+      if (send.type === 'text') {
+        await engineSendText({ accountId, userId: configOwnerUserId, conversationId, contactId, text: send.text, aiGenerated: true })
+        continue
+      }
+      const doc = send.doc
       try {
         await engineSendMedia({
           accountId, userId: configOwnerUserId, conversationId, contactId,
@@ -465,7 +468,7 @@ export async function dispatchInboundToAiReply(
         console.error(`[ai auto-reply] ${doc.kind} send failed, sending the link:`, err)
         await engineSendText({
           accountId, userId: configOwnerUserId, conversationId, contactId,
-          text: doc.caption ? `${doc.caption}: ${doc.url}` : doc.url, aiGenerated: true,
+          text: doc.caption ? `${doc.caption}\n\n${doc.url}` : doc.url, aiGenerated: true,
         })
       }
     }

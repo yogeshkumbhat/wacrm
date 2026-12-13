@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractDocuments } from './documents'
+import { extractDocuments, planReplySends } from './documents'
 
 const PDF = 'https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Comfort.pdf'
 
@@ -47,5 +47,29 @@ describe('extractDocuments', () => {
   it('leaves images outside a sales kit as text', () => {
     const r = extractDocuments('look https://example.com/photo.jpg')
     expect(r.documents).toEqual([])
+  })
+})
+
+describe('planReplySends', () => {
+  const video = { kind: 'video' as const, url: 'https://x/intro.mp4', filename: 'intro.mp4', caption: "Here's the video" }
+  const pdf = { kind: 'document' as const, url: 'https://x/sales-kit/p.pdf', filename: 'p.pdf', caption: 'Price list' }
+
+  it('sends one attachment with the text as its caption: one message', () => {
+    expect(planReplySends('Plans start at ₹2,500 + GST a quarter.', [pdf])).toEqual([
+      { type: 'media', doc: { ...pdf, caption: 'Plans start at ₹2,500 + GST a quarter.' } },
+    ])
+  })
+  it('a plain text reply stays one text', () => {
+    expect(planReplySends('Hi, how can I help?', [])).toEqual([{ type: 'text', text: 'Hi, how can I help?' }])
+  })
+  it('an attachment with no text keeps its own label', () => {
+    expect(planReplySends('', [video])).toEqual([{ type: 'media', doc: video }])
+  })
+  it('two attachments: text first, then each file', () => {
+    expect(planReplySends('Here you go.', [video, pdf]).map((s) => s.type)).toEqual(['text', 'media', 'media'])
+  })
+  it('a text too long for a caption goes first, then the file', () => {
+    const long = 'a'.repeat(1025)
+    expect(planReplySends(long, [pdf])).toEqual([{ type: 'text', text: long }, { type: 'media', doc: pdf }])
   })
 })

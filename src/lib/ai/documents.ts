@@ -48,3 +48,30 @@ export function extractDocuments(text: string): { text: string; documents: Reply
   }
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), documents }
 }
+
+/** WhatsApp's caption limit for images, videos and documents. */
+export const MEDIA_CAPTION_MAX = 1024
+
+export type ReplySend =
+  | { type: 'text'; text: string }
+  | { type: 'media'; doc: ReplyDocument }
+
+/**
+ * What one AI reply becomes on WhatsApp, in order.
+ *
+ * One customer message should get one message back. When the reply carries
+ * exactly ONE video, brochure or picture and its text fits a caption, the
+ * text rides as that media's caption: one bubble, not a text and then a
+ * file. (The label line before the link, e.g. "Here's the video", is dropped
+ * then: the text already introduces it.) Two or more attachments, or a text
+ * too long for a caption, keep the text first and each file after it.
+ */
+export function planReplySends(body: string, documents: ReplyDocument[]): ReplySend[] {
+  if (documents.length === 1 && body && body.length <= MEDIA_CAPTION_MAX) {
+    return [{ type: 'media', doc: { ...documents[0], caption: body } }]
+  }
+  const sends: ReplySend[] = []
+  if (body) sends.push({ type: 'text', text: body })
+  for (const doc of documents) sends.push({ type: 'media', doc })
+  return sends
+}
