@@ -101,6 +101,56 @@ export interface CoexDeps {
     ownerUserId: string,
     contactId: string,
   ) => Promise<{ conversation: { id: string } } | null>
+  /** Injected in tests; defaults to `isAutomaticEcho` against `db`. */
+  isAutomaticEcho?: (args: { conversationId: string; text: string; sentAt: string }) => Promise<boolean>
+}
+
+/** How soon after the customer's message an automatic greeting/away echo lands. */
+export const AUTO_ECHO_WINDOW_MS = 30_000
+
+/**
+ * Was this phone-app echo sent by the WhatsApp Business app ITSELF (its
+ * greeting or away message) rather than typed by a person?
+ *
+ * Meta's echo payload does not say. Both of these must hold:
+ *  - the same text has already gone out from the phone in ANOTHER thread
+ *    of this account (a greeting is one fixed text, repeated per new chat);
+ *  - it landed within AUTO_ECHO_WINDOW_MS of the customer's latest message
+ *    here (the app fires in ~3 s; a person replying later stays a takeover).
+ *
+ * Why it matters: an echo pauses the AI on the thread. On 2026-12-12 the
+ * phone's greeting paused Lama on every new ad lead, so the lead's next
+ * "Hi" got silence. A person who answers with a quick reply inside 30 s
+ * would also pass, and then Lama keeps answering; that is the cheaper miss.
+ */
+export async function isAutomaticEcho(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  db: any,
+  accountId: string,
+  args: { conversationId: string; text: string; sentAt: string },
+): Promise<boolean> {
+  const text = args.text.trim()
+  if (!text || text.startsWith('[')) return false
+  const { data: last, error: lastErr } = await db
+    .from('messages')
+    .select('created_at')
+    .eq('conversation_id', args.conversationId)
+    .eq('sender_type', 'customer')
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (lastErr || !last?.length) return false
+  const gap = Date.parse(args.sentAt) - Date.parse(last[0].created_at)
+  if (!(gap >= -5_000 && gap <= AUTO_ECHO_WINDOW_MS)) return false
+  const { data: seen, error: seenErr } = await db
+    .from('messages')
+    .select('id, conversations!inner(account_id)')
+    .eq('conversations.account_id', accountId)
+    .eq('sender_type', 'agent')
+    .eq('content_text', args.text)
+    .neq('conversation_id', args.conversationId)
+    .limit(1)
+  if (seenErr) return false
+  return Array.isArray(seen) && seen.length > 0
 }
 
 const ALLOWED_CONTENT_TYPES = new Set([
@@ -268,12 +318,16 @@ export async function handleMessageEchoes(deps: CoexDeps, value: CoexValue): Pro
     const first = await insertMessage(deps, t.conversationId, m, 'agent')
     if (!first) continue
     stored++
+    const sentAt = isoOf(m.timestamp)
+    const check = deps.isAutomaticEcho ?? ((x) => isAutomaticEcho(deps.db, deps.accountId, x))
+    const automatic = await check({ conversationId: t.conversationId, text: textOf(m), sentAt }).catch(() => false)
+    if (automatic) console.info(`[coexistence] phone greeting/away echo in ${t.conversationId}: AI stays on`)
     await deps.db
       .from('conversations')
       .update({
-        ai_autoreply_disabled: true,
+        ...(automatic ? {} : { ai_autoreply_disabled: true }),
         last_message_text: textOf(m),
-        last_message_at: isoOf(m.timestamp),
+        last_message_at: sentAt,
         updated_at: new Date().toISOString(),
       })
       .eq('id', t.conversationId)

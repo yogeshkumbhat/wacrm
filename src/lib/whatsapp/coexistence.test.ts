@@ -3,6 +3,7 @@ import {
   handleCoexistenceChange,
   isCoexistenceField,
   textOf,
+  isAutomaticEcho,
   contentTypeOf,
   type CoexDeps,
   type CoexMessage,
@@ -106,6 +107,29 @@ describe('coexistence webhook fields', () => {
     expect(t.personal).toEqual([])
   })
 
+  it("keeps the AI on when the echo is the phone app's own greeting", async () => {
+    const seen: { conversationId: string; text: string; sentAt: string }[] = []
+    t.deps.isAutomaticEcho = async (x) => { seen.push(x); return true }
+    await handleCoexistenceChange('smb_message_echoes', t.deps, {
+      metadata: meta,
+      message_echoes: [
+        { id: 'wamid.g', from: '919225349113', to: '919557660832', timestamp: '1764750000', type: 'text', text: { body: 'Hi 👋 Thanks for reaching out' } },
+      ],
+    })
+    expect(seen[0]).toMatchObject({ conversationId: 'conv-c-919557660832', text: 'Hi 👋 Thanks for reaching out' })
+    expect(t.messages[0]).toMatchObject({ sender_type: 'agent' })
+    expect(t.convUpdates[0].patch).not.toHaveProperty('ai_autoreply_disabled')
+  })
+
+  it('still pauses the AI when the greeting check fails', async () => {
+    t.deps.isAutomaticEcho = async () => { throw new Error('db down') }
+    await handleCoexistenceChange('smb_message_echoes', t.deps, {
+      metadata: meta,
+      message_echoes: [{ id: 'wamid.x', from: '919225349113', to: '919557660832', timestamp: '1764750000', type: 'text', text: { body: 'ok' } }],
+    })
+    expect(t.convUpdates[0].patch).toMatchObject({ ai_autoreply_disabled: true })
+  })
+
   it('ignores a redelivered echo without touching the conversation again', async () => {
     const echo = { id: 'wamid.1', from: '919225349113', to: '919557660832', timestamp: '1764750000', type: 'text', text: { body: 'hi' } }
     await handleCoexistenceChange('smb_message_echoes', t.deps, { metadata: meta, message_echoes: [echo] })
@@ -189,5 +213,49 @@ describe('coexistence webhook fields', () => {
     expect(textOf({ id: 'x', from: '1', timestamp: '1', type: 'audio' })).toBe('Voice note')
     expect(contentTypeOf('sticker')).toBe('image')
     expect(contentTypeOf('reaction')).toBe('text')
+  })
+})
+
+// isAutomaticEcho reads two things: the customer's latest message in this
+// thread, and whether the same text went out from the phone in another thread.
+function echoDb(lastCustomerAt: string | null, seenElsewhere: boolean) {
+  return {
+    from() {
+      const q: Record<string, unknown> = {}
+      const chain = {
+        select(cols: string) { q.cols = cols; return chain },
+        eq(k: string, v: unknown) { q[k] = v; return chain },
+        neq() { return chain },
+        order() { return chain },
+        limit() {
+          if (String(q.cols).includes('conversations')) {
+            return Promise.resolve({ data: seenElsewhere ? [{ id: 'm' }] : [], error: null })
+          }
+          return Promise.resolve({ data: lastCustomerAt ? [{ created_at: lastCustomerAt }] : [], error: null })
+        },
+      }
+      return chain
+    },
+  }
+}
+
+describe('isAutomaticEcho', () => {
+  const at = (s: number) => new Date(Date.UTC(2026, 11, 12, 16, 49, s)).toISOString()
+  const args = { conversationId: 'c1', text: 'Hi 👋 Thanks for reaching out to FotoLama.', sentAt: at(3) }
+
+  it('is the greeting: repeated text, seconds after the customer wrote', async () => {
+    expect(await isAutomaticEcho(echoDb(at(0), true), 'acc', args)).toBe(true)
+  })
+  it('is a person: text never sent from the phone before', async () => {
+    expect(await isAutomaticEcho(echoDb(at(0), false), 'acc', args)).toBe(false)
+  })
+  it('is a person: a repeated text sent long after the customer wrote', async () => {
+    expect(await isAutomaticEcho(echoDb(at(0), true), 'acc', { ...args, sentAt: new Date(Date.parse(at(0)) + 5 * 60_000).toISOString() })).toBe(false)
+  })
+  it('is a person: the owner wrote first, no customer message yet', async () => {
+    expect(await isAutomaticEcho(echoDb(null, true), 'acc', args)).toBe(false)
+  })
+  it('never treats a media placeholder as a greeting', async () => {
+    expect(await isAutomaticEcho(echoDb(at(0), true), 'acc', { ...args, text: '[image]' })).toBe(false)
   })
 })
