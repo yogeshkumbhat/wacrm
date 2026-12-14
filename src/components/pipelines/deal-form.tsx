@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchAllRows } from "@/lib/contacts/fetch-all";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -113,7 +114,9 @@ export function DealForm({
     let cancelled = false;
     (async () => {
       const [c, p] = await Promise.all([
-        supabase.from("contacts").select("*").order("name"),
+        // EVERY contact, not the first 1000 PostgREST returns by default
+        fetchAllRows<Contact>((from, to) => supabase.from("contacts").select("*").order("name").order("id").range(from, to))
+          .then((data) => ({ data }), () => ({ data: [] as Contact[] })),
         supabase.from("profiles").select("*").order("full_name"),
       ]);
       if (cancelled) return;
