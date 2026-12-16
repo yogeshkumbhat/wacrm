@@ -7,6 +7,7 @@ import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary, holdingReplyDue, HOLDING_REPLY } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
+import { greetingPromptLine, trailingAutoGreetings, withoutTrailingGreetings } from './greeting'
 import { engineSendMedia, engineSendText } from '@/lib/flows/meta-send'
 import { extractDocuments, planReplySends } from './documents'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
@@ -197,11 +198,19 @@ export async function dispatchInboundToAiReply(
       return
     }
 
-    const messages = await buildConversationContext(db, conversationId)
+    let messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
+    // The phone app's own greeting lands ~3 s after the customer's message,
+    // inside the debounce wait, so it can be the newest row. It is not a
+    // reply from us: drop it and answer the person (see ./greeting.ts).
+    let greetings: string[] = []
+    if (messages[messages.length - 1].role === 'assistant') {
+      greetings = await trailingAutoGreetings(db, accountId, conversationId)
+      if (greetings.length > 0) messages = withoutTrailingGreetings(messages, greetings)
+    }
     // The newest inbound was dropped as an automatic business reply, so
     // the person hasn't actually said anything new — stay quiet.
-    if (messages[messages.length - 1].role !== 'user') return
+    if (messages.length === 0 || messages[messages.length - 1].role !== 'user') return
 
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
@@ -250,6 +259,7 @@ export async function dispatchInboundToAiReply(
       }),
       // The model has no clock; "tomorrow 5pm" needs one.
       nowLineForPrompt(),
+      greetingPromptLine(greetings),
       canBook
         ? 'Demo booking is automatic: once the customer agrees a specific day and time for a demo call, end your message with [[BOOK YYYY-MM-DD HH:MM]] in India time (24-hour), e.g. [[BOOK 2026-12-04 17:00]]. Demos last 30 minutes, any day, starting between 09:00 and 17:30 IST; when you ask for a time, say "between 9 am and 5:30 pm". The system checks the calendar and sends the Google Meet link itself, so do not invent a link or confirm the booking yourself.'
         : '',

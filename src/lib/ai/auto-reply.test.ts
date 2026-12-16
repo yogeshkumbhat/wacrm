@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   aiAudienceDecision: vi.fn(),
   applyTagMarkers: vi.fn(),
   requestPayLink: vi.fn(),
+  trailingAutoGreetings: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
     autoResponders: [] as { id: string }[],
@@ -48,6 +49,10 @@ vi.mock('./payment-link', async (orig) => ({
   requestPayLink: h.requestPayLink,
 }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
+vi.mock('./greeting', async (orig) => ({
+  ...(await orig<typeof import('./greeting')>()),
+  trailingAutoGreetings: h.trailingAutoGreetings,
+}))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
 vi.mock('@/lib/flows/meta-send', () => ({ engineSendText: h.engineSendText }))
@@ -140,6 +145,8 @@ beforeEach(() => {
   h.engineSendText.mockResolvedValue({ whatsapp_message_id: 'm1' })
   h.applyTagMarkers.mockReset()
   h.applyTagMarkers.mockResolvedValue(['Vendor'])
+  h.trailingAutoGreetings.mockReset()
+  h.trailingAutoGreetings.mockResolvedValue([])
 })
 
 describe('dispatchInboundToAiReply — eligibility gates', () => {
@@ -349,5 +356,33 @@ describe('handoff with a holding line', () => {
     expect(h.engineSendText.mock.calls[0][0].text).toBe(
       'Thank you so much! Our travel expert will confirm the final details and share your secure payment link here shortly.',
     )
+  })
+})
+
+describe('the phone app greeting landed after the customer message', () => {
+  const GREETING = 'Hi 👋 Thanks for reaching out to FotoLama.'
+
+  it('answers the customer instead of going quiet, and tells the model about the greeting', async () => {
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'user', content: 'We offer wedding choreography. Can we collaborate?' },
+      { role: 'assistant', content: GREETING },
+    ])
+    h.trailingAutoGreetings.mockResolvedValue([GREETING])
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
+    const call = h.generateReply.mock.calls[0][0]
+    expect(call.messages).toEqual([{ role: 'user', content: 'We offer wedding choreography. Can we collaborate?' }])
+    expect(call.systemPrompt).toContain(GREETING)
+    expect(h.engineSendText).toHaveBeenCalled()
+  })
+
+  it('stays quiet when the trailing agent message was typed by a person', async () => {
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: 'Yogesh here, calling you now' },
+    ])
+    h.trailingAutoGreetings.mockResolvedValue([])
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
   })
 })
