@@ -162,3 +162,49 @@ describe('customer photos reach the model', () => {
     expect(openAiMessage({ role: 'user', content: 'hi' })).toEqual({ role: 'user', content: 'hi' })
   })
 })
+
+describe('the bot sees button answers and its own captioned media', () => {
+  function capturingDb(rows: unknown[]) {
+    const seen: { types?: string[] } = {}
+    const chain = {
+      from: () => chain,
+      select: () => chain,
+      eq: () => chain,
+      in: (_col: string, types: string[]) => { seen.types = types; return chain },
+      order: () => chain,
+      limit: () => Promise.resolve({ data: rows, error: null }),
+    }
+    return { db: chain as unknown as SupabaseClient, seen }
+  }
+
+  it('asks the database for interactive, video and document rows too', async () => {
+    const { db, seen } = capturingDb([])
+    await buildConversationContext(db, 'conv-1')
+    expect(seen.types).toEqual(expect.arrayContaining(['text', 'image', 'interactive', 'video', 'document']))
+  })
+
+  it('reads the Flow question, the tap, and our captioned brochure in order', async () => {
+    const rows = [
+      { sender_type: 'bot', content_type: 'document', content_text: 'Plans start at ₹2,500 + GST a quarter.' },
+      { sender_type: 'customer', content_type: 'text', content_text: 'Charges?' },
+      { sender_type: 'customer', content_type: 'interactive', content_text: '20 to 50' },
+      { sender_type: 'bot', content_type: 'interactive', content_text: 'How many weddings do you shoot a year?' },
+    ]
+    const out = await buildConversationContext(fakeDb(rows), 'conv-1')
+    expect(out).toEqual([
+      { role: 'assistant', content: 'How many weddings do you shoot a year?' },
+      { role: 'user', content: '20 to 50' },
+      { role: 'user', content: 'Charges?' },
+      { role: 'assistant', content: 'Plans start at ₹2,500 + GST a quarter.' },
+    ])
+  })
+
+  it('notes our caption-less video, and skips a customer video with no caption', async () => {
+    const rows = [
+      { sender_type: 'customer', content_type: 'video', content_text: null },
+      { sender_type: 'bot', content_type: 'video', content_text: null },
+    ]
+    const out = await buildConversationContext(fakeDb(rows), 'conv-1')
+    expect(out).toEqual([{ role: 'assistant', content: '(We sent a video.)' }])
+  })
+})

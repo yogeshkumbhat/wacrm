@@ -21,6 +21,20 @@ export const PHOTO_NOTE = '(The customer sent a photo.)'
 export const PHOTO_UNREADABLE_NOTE = '(The customer sent a photo, but it could not be opened.)'
 const OUR_IMAGE_NOTE = '(We sent an image.)'
 
+/**
+ * Rows the model reads. Besides text and photos: our own videos and
+ * brochures (since 9408abb the reply text rides as their caption, so
+ * leaving them out hid the bot's own answers from it, and it asked the
+ * same question twice), and button questions with the customer's tap —
+ * the ad Flows qualify with buttons, and the answers ("20 to 50") must
+ * reach the model.
+ */
+const CONTEXT_TYPES = ['text', 'image', 'interactive', 'video', 'document']
+const OUR_MEDIA_NOTE: Record<string, string> = {
+  video: '(We sent a video.)',
+  document: '(We sent a document.)',
+}
+
 type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>
 
 /**
@@ -71,7 +85,7 @@ export async function buildConversationContext(
     .from('messages')
     .select('sender_type, content_type, content_text, media_url, media_type')
     .eq('conversation_id', conversationId)
-    .in('content_type', ['text', 'image'])
+    .in('content_type', CONTEXT_TYPES)
     .order('created_at', { ascending: false })
     .limit(limit)
 
@@ -105,7 +119,11 @@ export async function buildConversationContext(
       }
       continue
     }
-    if (!text) continue
+    if (!text) {
+      const note = role === 'assistant' ? OUR_MEDIA_NOTE[m.content_type ?? ''] : undefined
+      if (note) out.push({ role, content: note })
+      continue
+    }
     // A business's greeting/away auto-reply is not the person speaking.
     if (m.sender_type === 'customer' && looksAutomated(text)) continue
     out.push({ role, content: text })
