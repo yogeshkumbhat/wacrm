@@ -219,6 +219,21 @@ export async function dispatchInboundToAiReply(
     // the person hasn't actually said anything new — stay quiet.
     if (messages.length === 0 || messages[messages.length - 1].role !== 'user') return
 
+    // Per-thread throttle on GENERATIONS, not sends: a draft dropped
+    // because the customer kept typing claims no reply slot, so without
+    // this one sender timing messages just past the 5 s window could run
+    // the model on every message. A person needs at most a few a minute.
+    // Checked BEFORE the account bucket, so a throttled thread never
+    // spends the shared allowance other customers' replies need.
+    const convLimit = checkRateLimit(
+      `ai-autoreply-conv:${conversationId}`,
+      RATE_LIMITS.aiAutoReplyConversation,
+    )
+    if (!convLimit.success) {
+      console.warn(`[ai auto-reply] conversation ${conversationId} hit the generation limit — skipping.`)
+      return
+    }
+
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
     // marketing blast landing 200 replies at once) so we never run the
@@ -234,19 +249,6 @@ export async function dispatchInboundToAiReply(
       )
       return
     }
-    // Per-thread throttle on GENERATIONS, not sends: a draft dropped
-    // because the customer kept typing claims no reply slot, so without
-    // this one sender timing messages just past the 5 s window could run
-    // the model on every message. A person needs at most a few a minute.
-    const convLimit = checkRateLimit(
-      `ai-autoreply-conv:${conversationId}`,
-      RATE_LIMITS.aiAutoReplyConversation,
-    )
-    if (!convLimit.success) {
-      console.warn(`[ai auto-reply] conversation ${conversationId} hit the generation limit — skipping.`)
-      return
-    }
-
     // Ground the reply in the account's knowledge base (best-effort).
     const knowledge = await retrieveKnowledge(
       db,

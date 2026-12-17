@@ -357,6 +357,19 @@ describe('generation throttle (TC-AI-PACE-05)', () => {
     expect(h.generateReply).toHaveBeenCalledTimes(8)
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
+
+  it('a throttled thread does not use up the account allowance other chats need', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Hello!', handoff: false })
+    for (let i = 0; i < 40; i += 1) {
+      h.state.latestCustomerMessageId = `wamid.n${i}`
+      await dispatchInboundToAiReply({ ...ARGS, conversationId: 'conv-noisy', inboundMessageId: `wamid.n${i}`, debounceMs: 0 })
+    }
+    expect(h.generateReply).toHaveBeenCalledTimes(8)
+    h.generateReply.mockClear()
+    h.state.latestCustomerMessageId = 'wamid.q'
+    await dispatchInboundToAiReply({ ...ARGS, conversationId: 'conv-quiet', inboundMessageId: 'wamid.q', debounceMs: 0 })
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('handoff with a holding line', () => {
