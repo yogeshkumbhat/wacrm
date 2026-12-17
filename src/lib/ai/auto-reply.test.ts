@@ -108,6 +108,7 @@ vi.mock('./admin-client', () => ({
 }))
 
 import { dispatchInboundToAiReply } from './auto-reply'
+import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
 const ARGS = {
   accountId: 'acct-1',
@@ -132,6 +133,7 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  __resetRateLimitForTests()
   h.state.latestCustomerMessageId = 'wamid.LAST'
   h.engineSendText.mockClear()
   h.generateReply.mockClear()
@@ -338,6 +340,22 @@ describe('human pacing (TC-AI-PACE-01..04)', () => {
     h.state.latestCustomerMessageId = 'wamid.ONE'
     await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.ONE', debounceMs: 0 })
     expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('generation throttle (TC-AI-PACE-05)', () => {
+  it('stops calling the model after 8 drafts a minute in one thread, even when every draft is dropped', async () => {
+    const conversationId = 'conv-throttle'
+    h.generateReply.mockImplementation(async () => {
+      h.state.latestCustomerMessageId = 'wamid.NEWER' // always superseded
+      return { text: 'Hello!', handoff: false }
+    })
+    for (let i = 0; i < 12; i += 1) {
+      h.state.latestCustomerMessageId = `wamid.${i}`
+      await dispatchInboundToAiReply({ ...ARGS, conversationId, inboundMessageId: `wamid.${i}`, debounceMs: 0 })
+    }
+    expect(h.generateReply).toHaveBeenCalledTimes(8)
+    expect(h.engineSendText).not.toHaveBeenCalled()
   })
 })
 

@@ -173,6 +173,10 @@ export const RATE_LIMITS = {
    *  capping a stampede; excess inbounds simply don't get an auto-reply
    *  (they still land in the inbox for a human). */
   aiAutoReplyAccount: { limit: 30, windowMs: 60_000 },
+  /** AI auto-reply generations per conversation. Drafts dropped for a
+   *  newer message use no reply slot, so this bounds one thread's model
+   *  calls directly. */
+  aiAutoReplyConversation: { limit: 8, windowMs: 60_000 },
 } as const;
 
 /** Test-only helper. Clears the in-memory state so unit tests don't
