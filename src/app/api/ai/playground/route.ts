@@ -6,6 +6,7 @@ import { retrieveKnowledge } from '@/lib/ai/knowledge'
 import { generateReply } from '@/lib/ai/generate'
 import { buildSystemPrompt } from '@/lib/ai/defaults'
 import { latestUserMessage } from '@/lib/ai/query'
+import { BUBBLES_PROMPT, joinBubbles, splitBubbles } from '@/lib/ai/bubbles'
 import { AiError, type ChatMessage } from '@/lib/ai/types'
 
 // Keep the tested transcript bounded, mirroring the live context window.
@@ -78,14 +79,18 @@ export async function POST(request: Request) {
       config,
       latestUserMessage(messages),
     )
-    const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
-      mode: 'auto_reply',
-      knowledge,
-    })
+    const systemPrompt = [
+      buildSystemPrompt({
+        userPrompt: config.systemPrompt,
+        mode: 'auto_reply',
+        knowledge,
+      }),
+      BUBBLES_PROMPT,
+    ].join('\n\n')
 
     const { text, handoff } = await generateReply({ config, systemPrompt, messages })
-    return NextResponse.json({ reply: text, handoff })
+    // `bubbles` = the separate WhatsApp messages a customer would get.
+    return NextResponse.json({ reply: joinBubbles(text ?? ''), bubbles: splitBubbles(text ?? ''), handoff })
   } catch (err) {
     if (err instanceof AiError) {
       return NextResponse.json(

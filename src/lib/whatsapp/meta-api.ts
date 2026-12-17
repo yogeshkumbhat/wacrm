@@ -1195,8 +1195,11 @@ export async function markMessageAsRead(args: {
   accessToken: string
   /** The inbound `wamid.…`, not our internal row id. */
   messageId: string
+  /** Also show "typing…" to the customer until our next message (or
+   *  25 s, Meta's cap). The AI sets it while it writes. */
+  typing?: boolean
 }): Promise<boolean> {
-  const { phoneNumberId, accessToken, messageId } = args
+  const { phoneNumberId, accessToken, messageId, typing } = args
   try {
     const response = await fetch(`${META_API_BASE}/${phoneNumberId}/messages`, {
       method: 'POST',
@@ -1208,6 +1211,7 @@ export async function markMessageAsRead(args: {
         messaging_product: 'whatsapp',
         status: 'read',
         message_id: messageId,
+        ...(typing ? { typing_indicator: { type: 'text' } } : {}),
       }),
     })
     if (!response.ok) {

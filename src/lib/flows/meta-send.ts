@@ -1,4 +1,5 @@
 import {
+  markMessageAsRead,
   sendInteractiveButtons,
   sendInteractiveList,
   sendMediaMessage,
@@ -49,6 +50,34 @@ interface SendTextEngineArgs {
    *  badges it as an AI reply. Only the auto-reply bot sets this;
    *  deterministic Flow/automation sends leave it false. */
   aiGenerated?: boolean
+}
+
+/**
+ * Blue ticks + "typing…" on the customer's message while the AI writes.
+ * Best-effort: never throws, never blocks a reply.
+ */
+export async function engineShowTyping(args: {
+  accountId: string
+  /** The inbound `wamid.…` being answered. */
+  messageId: string
+}): Promise<boolean> {
+  try {
+    const db = supabaseAdmin()
+    const { data: config } = await db
+      .from('whatsapp_config')
+      .select('*')
+      .eq('account_id', args.accountId)
+      .single()
+    if (!config || notSendableReason(config)) return false
+    return await markMessageAsRead({
+      phoneNumberId: config.phone_number_id,
+      accessToken: decrypt(config.access_token),
+      messageId: args.messageId,
+      typing: true,
+    })
+  } catch {
+    return false
+  }
 }
 
 /**

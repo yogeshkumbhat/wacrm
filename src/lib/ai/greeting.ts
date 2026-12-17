@@ -3,7 +3,7 @@
  *
  * On a coexistence number the WhatsApp Business app sends its own
  * greeting ~3 s after a new contact's first message, and it is stored as
- * an agent message. The bot waits 8 s (the burst debounce) before
+ * an agent message. The bot waits 5 s of quiet (the burst debounce) before
  * answering, so by then the newest row in the thread is OUR greeting and
  * the "is there anything to reply to?" check went quiet. Every new lead's
  * first message got the canned greeting and nothing else — including a

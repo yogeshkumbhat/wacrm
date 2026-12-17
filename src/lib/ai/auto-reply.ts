@@ -8,7 +8,8 @@ import { buildHandoffSummary, holdingReplyDue, HOLDING_REPLY } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import { greetingPromptLine, trailingAutoGreetings, withoutTrailingGreetings } from './greeting'
-import { engineSendMedia, engineSendText } from '@/lib/flows/meta-send'
+import { engineSendMedia, engineSendText, engineShowTyping } from '@/lib/flows/meta-send'
+import { BUBBLES_PROMPT, joinBubbles, splitBubbles, typingPauseMs } from './bubbles'
 import { extractDocuments, planReplySends } from './documents'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
@@ -56,11 +57,17 @@ interface DispatchArgs {
    *  replies read like a bot. The dispatch for the LAST message answers
    *  them all. */
   inboundMessageId?: string
-  /** Test seam; defaults to AI_REPLY_DEBOUNCE_MS or 8s. */
+  /** Test seam; defaults to AI_REPLY_DEBOUNCE_MS or 5 s. */
   debounceMs?: number
+  /** Test seam: the pause before a follow-up message of a split reply. */
+  bubblePauseMs?: (next: string) => number
 }
 
-const DEFAULT_DEBOUNCE_MS = 8_000
+// The founder's rule (2026-12-17): reply after 5 s of quiet; every new
+// message restarts the 5 s (each inbound's dispatch waits, and stands down
+// when a newer customer message exists), so the last dispatch answers the
+// whole burst together, like a person who waits for you to finish typing.
+const DEFAULT_DEBOUNCE_MS = 5_000
 
 function debounceMs(override?: number): number {
   if (override !== undefined) return override
@@ -266,9 +273,15 @@ export async function dispatchInboundToAiReply(
       demoLine,
       tagState ? tagPromptLines(tagState) : '',
       canPay ? PAYLINK_PROMPT : '',
+      BUBBLES_PROMPT,
     ]
       .filter(Boolean)
       .join('\n\n')
+
+    // Blue ticks + "typing…" while the model writes (best-effort).
+    if (args.inboundMessageId) {
+      void engineShowTyping({ accountId, messageId: args.inboundMessageId })
+    }
 
     const generated = await generateReply({
       config,
@@ -301,6 +314,14 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
+    // They kept typing while the model wrote: drop this draft. The newer
+    // message's own dispatch (already waiting its 5 s) answers everything,
+    // so the customer gets one reply to the whole burst, not two.
+    if (args.inboundMessageId && (await supersededBy(db, conversationId, args.inboundMessageId))) {
+      console.info(`[ai auto-reply] newer message arrived while writing in ${conversationId}; deferring`)
+      return
+    }
+
     // Payment link: the customer agreed to book. The business's site opens the
     // booking and a Razorpay link for the advance; we send it with the reply.
     // Another account's model emitting the marker is stripped, never acted on.
@@ -315,7 +336,7 @@ export async function dispatchInboundToAiReply(
           userId: configOwnerUserId,
           conversationId,
           contactId,
-          text: [text, payLinkMessage(link)].filter(Boolean).join('\n\n'),
+          text: [joinBubbles(text), payLinkMessage(link)].filter(Boolean).join('\n\n'),
           aiGenerated: true,
         })
         await db
@@ -425,7 +446,7 @@ export async function dispatchInboundToAiReply(
           userId: configOwnerUserId,
           conversationId,
           contactId,
-          text,
+          text: joinBubbles(text),
           aiGenerated: true,
         })
       }
@@ -454,8 +475,29 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return // lost the per-conversation cap race
 
+    // One reply may be one to three WhatsApp messages ([[NEXT]] splits),
+    // sent with a typing pause between them. If the customer writes while
+    // we are mid-way, the rest is dropped: their new message is answered
+    // by its own dispatch, with what we already sent in context.
+    const bubbles = splitBubbles(stripBooking(text))
+    const pause = args.bubblePauseMs ?? typingPauseMs
+    for (let i = 0; i < bubbles.length; i += 1) {
+      if (i > 0) {
+        if (args.inboundMessageId) {
+          if (await supersededBy(db, conversationId, args.inboundMessageId)) return
+          void engineShowTyping({ accountId, messageId: args.inboundMessageId })
+        }
+        const wait = pause(bubbles[i])
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+      }
+      await sendOneBubble(bubbles[i])
+    }
+    return
+
+    async function sendOneBubble(part: string) {
     // Belt and braces: no control marker ever reaches a customer.
-    const clean = stripBooking(text).replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim()
+    const clean = part.replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim()
+    if (!clean) return
     // Proposal PDFs go as WhatsApp documents (a file card) and tutorial videos as
     // WhatsApp videos (an inline player), after the text.
     const { text: body, documents } = extractDocuments(clean)
@@ -481,6 +523,7 @@ export async function dispatchInboundToAiReply(
           text: doc.caption ? `${doc.caption}\n\n${doc.url}` : doc.url, aiGenerated: true,
         })
       }
+    }
     }
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)

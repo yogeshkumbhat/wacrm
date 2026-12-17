@@ -94,6 +94,25 @@ export function matchReplyId(
  * Used by the trigger evaluator. Stable enough that the v3 builder
  * UI can preview matches by passing canned strings.
  */
+/**
+ * A tap on a button the run has already moved past: the reply id belongs
+ * to some OTHER button/list node of this flow. People tap two options of
+ * one question in a row; the second tap must not re-send the next
+ * question (2026-12-16, a host got "And roughly how many guests?" twice)
+ * nor reach the AI as a fresh message. It is consumed silently.
+ */
+export function isStaleTap(
+  nodes: Map<string, FlowNodeRow>,
+  currentKey: string | null,
+  reply_id: string,
+): boolean {
+  for (const node of nodes.values()) {
+    if (node.node_key === currentKey) continue;
+    if (matchReplyId(node, reply_id)) return true;
+  }
+  return false;
+}
+
 export function matchesKeywordTrigger(
   text: string,
   cfg: KeywordTriggerConfig,
@@ -1014,12 +1033,39 @@ async function handleReplyForActiveRun(
         .eq("id", run.id);
       if (!error) run.reprompt_count = 0;
     }
+    // Claim the step BEFORE sending anything: two taps on one question
+    // land seconds apart and both read the run at the same node. Only the
+    // one whose UPDATE moves the pointer sends the next prompt; the other
+    // is a no-op. (Claiming after the send let both send it.)
+    const claimed = await advanceCurrentNodeKey(
+      db,
+      run.id,
+      run.current_node_key,
+      matched,
+    );
+    if (!claimed) {
+      await logEvent(db, run.id, "error", run.current_node_key, {
+        reason: "lost_race_on_reply",
+      });
+      return { consumed: true, flow_run_id: run.id, outcome: "no_match" };
+    }
+    run.current_node_key = matched;
     const outcome = await advanceFromNodeKey(db, run, matched, nodes);
     return {
       consumed: true,
       flow_run_id: run.id,
       outcome: outcome.outcome,
     };
+  }
+
+  if (
+    message.kind === "interactive_reply" &&
+    isStaleTap(nodes, run.current_node_key, message.reply_id)
+  ) {
+    await logEvent(db, run.id, "fallback_fired", run.current_node_key, {
+      action: "stale_tap_ignored",
+    });
+    return { consumed: true, flow_run_id: run.id, outcome: "no_match" };
   }
 
   // No match → fallback. Apply the policy.

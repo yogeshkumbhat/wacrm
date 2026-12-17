@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   retrieveKnowledge: vi.fn(),
   generateReply: vi.fn(),
   engineSendText: vi.fn(),
+  engineShowTyping: vi.fn(),
   aiAudienceDecision: vi.fn(),
   applyTagMarkers: vi.fn(),
   requestPayLink: vi.fn(),
@@ -55,7 +56,11 @@ vi.mock('./greeting', async (orig) => ({
 }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
 vi.mock('./generate', () => ({ generateReply: h.generateReply }))
-vi.mock('@/lib/flows/meta-send', () => ({ engineSendText: h.engineSendText }))
+vi.mock('@/lib/flows/meta-send', () => ({
+  engineSendText: h.engineSendText,
+  engineSendMedia: vi.fn(),
+  engineShowTyping: h.engineShowTyping,
+}))
 vi.mock('./admin-client', () => ({
   supabaseAdmin: () => ({
     from: (table: string) => {
@@ -127,6 +132,11 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  h.state.latestCustomerMessageId = 'wamid.LAST'
+  h.engineSendText.mockClear()
+  h.generateReply.mockClear()
+  h.engineShowTyping.mockReset()
+  h.engineShowTyping.mockResolvedValue(true)
   h.aiAudienceDecision.mockReset()
   h.aiAudienceDecision.mockResolvedValue({ allowed: true, reason: 'no_gate' })
   h.state.conv = {
@@ -289,6 +299,45 @@ describe('burst of messages', () => {
     h.state.latestCustomerMessageId = 'wamid.SECOND'
     await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.SECOND', debounceMs: 0 })
     expect(h.generateReply).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('human pacing (TC-AI-PACE-01..04)', () => {
+  it('TC-AI-PACE-01 — waits 5 s of quiet by default', async () => {
+    vi.useFakeTimers()
+    h.state.latestCustomerMessageId = 'wamid.ONE'
+    const done = dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.ONE' })
+    await vi.advanceTimersByTimeAsync(4_900)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    await done
+    vi.useRealTimers()
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
+  })
+
+  it('TC-AI-PACE-02 — a message that lands while the model writes drops this draft', async () => {
+    h.state.latestCustomerMessageId = 'wamid.ONE'
+    h.generateReply.mockImplementation(async () => {
+      h.state.latestCustomerMessageId = 'wamid.TWO'
+      return { text: 'Hello!', handoff: false }
+    })
+    await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.ONE', debounceMs: 0 })
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('TC-AI-PACE-03 — [[NEXT]] sends separate messages, in order, no marker shown', async () => {
+    h.state.latestCustomerMessageId = 'wamid.ONE'
+    h.generateReply.mockResolvedValue({ text: 'Yes, full quality 👍 [[NEXT]] How many guests?', handoff: false })
+    await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.ONE', debounceMs: 0, bubblePauseMs: () => 0 })
+    const texts = h.engineSendText.mock.calls.map((c) => (c[0] as { text: string }).text)
+    expect(texts).toEqual(['Yes, full quality 👍', 'How many guests?'])
+    expect(h.engineShowTyping).toHaveBeenCalled()
+  })
+
+  it('TC-AI-PACE-04 — a reply with no marker stays one message', async () => {
+    h.state.latestCustomerMessageId = 'wamid.ONE'
+    await dispatchInboundToAiReply({ ...ARGS, inboundMessageId: 'wamid.ONE', debounceMs: 0 })
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 })
 
