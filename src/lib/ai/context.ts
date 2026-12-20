@@ -119,6 +119,12 @@ export async function buildConversationContext(
       }
       continue
     }
+    // A captioned video must still read as a video, or the model sends it again.
+    const sentNote = role === 'assistant' ? OUR_MEDIA_NOTE[m.content_type ?? ''] : undefined
+    if (text && sentNote) {
+      out.push({ role, content: `${sentNote}\n${text}` })
+      continue
+    }
     if (!text) {
       const note = role === 'assistant' ? OUR_MEDIA_NOTE[m.content_type ?? ''] : undefined
       if (note) out.push({ role, content: note })

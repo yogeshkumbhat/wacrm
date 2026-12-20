@@ -10,6 +10,7 @@ import { latestUserMessage } from './query'
 import { greetingPromptLine, trailingAutoGreetings, withoutTrailingGreetings } from './greeting'
 import { engineSendMedia, engineSendText, engineShowTyping } from '@/lib/flows/meta-send'
 import { BUBBLES_PROMPT, joinBubbles, splitBubbles, typingPauseMs } from './bubbles'
+import { asksForMediaAgain, dropRepeatedMedia, sentMediaUrls, stripMediaNotes } from './repeat-media'
 import { extractDocuments, planReplySends } from './documents'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { aiAudienceDecision } from './audience'
@@ -494,6 +495,14 @@ export async function dispatchInboundToAiReply(
     // we are mid-way, the rest is dropped: their new message is answered
     // by its own dispatch, with what we already sent in context.
     const bubbles = splitBubbles(stripBooking(text))
+    // One video per chat, unless they ask for it again. If the lookup fails the
+    // reply still goes: a repeat is better than silence.
+    const alreadySent: Set<string> = asksForMediaAgain(latestUserMessage(messages))
+      ? new Set()
+      : await sentMediaUrls(db, conversationId).catch((err) => {
+          console.error('[ai auto-reply] sent-media lookup failed:', err)
+          return new Set<string>()
+        })
     const pause = args.bubblePauseMs ?? typingPauseMs
     for (let i = 0; i < bubbles.length; i += 1) {
       if (i > 0) {
@@ -510,11 +519,13 @@ export async function dispatchInboundToAiReply(
 
     async function sendOneBubble(part: string) {
     // Belt and braces: no control marker ever reaches a customer.
-    const clean = part.replace(/\[\[[A-Z]+[^\]]*\]\]/g, '').trim()
+    const clean = stripMediaNotes(part.replace(/\[\[[A-Z]+[^\]]*\]\]/g, '')).trim()
     if (!clean) return
     // Proposal PDFs go as WhatsApp documents (a file card) and tutorial videos as
     // WhatsApp videos (an inline player), after the text.
-    const { text: body, documents } = extractDocuments(clean)
+    const found = extractDocuments(clean)
+    const { body, documents } = dropRepeatedMedia(found.text, found.documents, alreadySent)
+    for (const d of documents) alreadySent.add(d.url)
     // One bubble when one attachment can carry the text (planReplySends).
     for (const send of planReplySends(body, documents)) {
       if (send.type === 'text') {

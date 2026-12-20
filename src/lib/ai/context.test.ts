@@ -195,7 +195,7 @@ describe('the bot sees button answers and its own captioned media', () => {
       { role: 'assistant', content: 'How many weddings do you shoot a year?' },
       { role: 'user', content: '20 to 50' },
       { role: 'user', content: 'Charges?' },
-      { role: 'assistant', content: 'Plans start at ₹2,500 + GST a quarter.' },
+      { role: 'assistant', content: '(We sent a document.)\nPlans start at ₹2,500 + GST a quarter.' },
     ])
   })
 
