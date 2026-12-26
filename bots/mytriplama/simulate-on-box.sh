@@ -11,18 +11,24 @@ FILTER="${1:-}"
 [[ "$FILTER" =~ ^[A-Za-z0-9\ _-]*$ ]] || { echo "filter: letters, digits, spaces, - and _ only" >&2; exit 2; }
 # SIM_MODEL=claude-haiku-5-5 bash … tries another model with the same key.
 [[ "${SIM_MODEL:-}" =~ ^[A-Za-z0-9._-]*$ ]] || { echo "bad SIM_MODEL" >&2; exit 2; }
-TMP="$(mktemp -d)"; STAGE="$TMP/wsim"; mkdir -p "$STAGE"
-trap 'rm -rf "$TMP"' EXIT
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+# A private folder with a random name on the server: root runs code from it, so nobody else
+# may be able to guess or write it.
+BOX="$(bash "$ROOT/scripts/vps.sh" 'mktemp -d /tmp/wsim.XXXXXXXXXX')"
+[[ "$BOX" =~ ^/tmp/wsim\.[A-Za-z0-9]{10}$ ]] || { echo "no folder on the server: $BOX" >&2; exit 1; }
 COPYFILE_DISABLE=1 tar -C "$ROOT" -cf "$STAGE/src.tar" src bots/mytriplama tsconfig.json package.json
 cat > "$STAGE/run.sh" <<RUN
 set -e
-D=/tmp/wsim-run; rm -rf \$D; mkdir -p \$D; tar -C \$D -xf /tmp/wsim/src.tar 2>/dev/null
+trap 'rm -rf $BOX' EXIT
+D=$BOX/run; mkdir \$D; tar -C \$D -xf $BOX/src.tar 2>/dev/null
 ln -s /var/www/wacrm-fotolama/node_modules \$D/node_modules
 export ENCRYPTION_KEY="\$(grep '^ENCRYPTION_KEY=' /var/www/wacrm-fotolama/.env | cut -d= -f2- | tr -d '"')"
 export SIM_ENCRYPTED_KEY="\$(docker exec -i supabase-db psql -U postgres -d postgres -tAc "select api_key from ai_configs where account_id='$ACCOUNT'")"
 ${SIM_MODEL:+export SIM_MODEL=$SIM_MODEL}
-cd \$D && npx -y tsx bots/mytriplama/simulate.ts "$FILTER" || true
-rm -rf \$D /tmp/wsim
+# The website's own tsx, pinned by its package-lock: nothing is downloaded here.
+TSX=/var/www/travel-staging/apps/web/node_modules/tsx/dist/cli.mjs
+cd \$D && node "\$TSX" bots/mytriplama/simulate.ts "$FILTER" || true
 RUN
-bash "$ROOT/scripts/vps.sh" --put "$STAGE" /tmp/ >/dev/null
-bash "$ROOT/scripts/vps.sh" --sudo "bash /tmp/wsim/run.sh"
+bash "$ROOT/scripts/vps.sh" --put "$STAGE/." "$BOX/" >/dev/null
+bash "$ROOT/scripts/vps.sh" --sudo "bash $BOX/run.sh"
