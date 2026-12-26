@@ -22,6 +22,8 @@
  */
 export const PERSONAL_TAG = 'Personal'
 export const AI_LEAD_TAG = 'AI lead'
+/** Our own people: may use /itinerary (./itinerary.ts). Set by hand in the CRM, never by the model. */
+export const TEAM_TAG = 'Team'
 
 export type AudienceDecision =
   | { allowed: true; reason: 'no_gate' | 'ai_lead' | 'new_contact' }

@@ -92,6 +92,16 @@ describe('coexistence webhook fields', () => {
     expect(isCoexistenceField('messages')).toBe(false)
   })
 
+  it('hands a new phone text to the team command once, and never history', async () => {
+    const seen: unknown[] = []
+    t.deps.onEchoText = async (m) => { seen.push(m) }
+    const echo = { id: 'wamid.t', from: '910000000000', to: '911', timestamp: '1764750000', type: 'text', text: { body: '/itinerary x' } }
+    await handleCoexistenceChange('smb_message_echoes', t.deps, { metadata: meta, message_echoes: [echo] })
+    await handleCoexistenceChange('smb_message_echoes', t.deps, { metadata: meta, message_echoes: [echo] })
+    await handleCoexistenceChange('history', t.deps, { metadata: meta, history: [{ threads: [{ id: '912', messages: [{ ...echo, id: 'wamid.h' }] }] }] })
+    expect(seen).toEqual([{ contactId: 'c-911', conversationId: 'conv-c-911', messageId: 'wamid.t', text: '/itinerary x' }])
+  })
+
   it('stores a phone-app echo as an agent message and pauses the AI on that thread', async () => {
     const n = await handleCoexistenceChange('smb_message_echoes', t.deps, {
       metadata: meta,

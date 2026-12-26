@@ -76,7 +76,7 @@ export async function generateOpenAiCompatible(
           { role: 'system', content: systemPrompt },
           ...mergeConsecutive(messages).map(openAiMessage),
         ],
-        [opts.tokenParam]: MAX_OUTPUT_TOKENS,
+        [opts.tokenParam]: args.maxTokens ?? MAX_OUTPUT_TOKENS,
         ...(opts.extraBody ?? {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),

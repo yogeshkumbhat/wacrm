@@ -41,6 +41,38 @@ The repo file is the source of truth: if someone edits the prompt in the
 CRM's AI settings page, copy it back here, or the next `apply-prompt.sh`
 overwrites it. The AI key is not in git; ask the owner for it.
 
+## /itinerary: PDFs for the team, on WhatsApp
+
+A contact tagged **`Team`** (add or remove the tag by hand in the CRM, no deploy) can type:
+
+```
+/itinerary Rahul, Sri Lanka 5N, from 12 Feb, 2 adults, 85000 pp     a saved trip
+/itinerary Neha, Bali ... Day 1: ... Day 2: ...                     everything typed
+make day 3 Ella instead                                             change the last PDF (within an hour)
+/trips                                                              the saved trips
+```
+
+- **From where.** A Team member's own phone to the business number, or the business phone itself
+  in its chat with a Team contact. Not the number's own "message yourself" chat: Meta refuses a
+  number sending to itself (131021). Not groups. In any other chat the command does nothing.
+- **It asks first** when the plan, date, travellers or price is missing or contradictory, all in
+  one message. "skip" goes ahead without them; whatever is left out is named under the PDF.
+- **Nothing is invented.** The model only sorts words into fields. A price is printed only if that
+  amount was typed; saved hotels are dropped once the route changes.
+- **A change is a second, narrow model call** that sees the whole plan and may only edit, add,
+  remove or swap named days. The first design had it return the full day list, and it once left
+  day 6 out. The "Changed:" line is worked out by comparing the two requests, never taken from
+  the model, which had claimed changes it did not make.
+- What the last PDF held is kept in memory (`sentBodies`). After a CRM restart a change is read
+  from the chat alone, which still works but is less exact.
+- Saved trips are the website's packages (published and draft) with a day plan: edit them in
+  mytriplama.com/admin. Code: `src/lib/ai/itinerary.ts` here, `/api/bot/itinerary` on the site,
+  same env as the payment link (`PAYLINK_*`; `ITINERARY_API_URL` overrides the address).
+- `bash bots/mytriplama/simulate-itinerary-on-box.sh [filter]` plays the chats in
+  `itinerary-cases.json` with the live AI key (paid) and the staging site: 22 chats, 51 turns,
+  about 70 model calls. The filter takes a list: `"17 ,20 ,17 "`. 2026-12-27: 50/51, then the
+  miss ("keep 8N") fixed and its chat passed three times.
+
 ## Proposal PDFs
 
 ```bash

@@ -100,7 +100,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
       body: JSON.stringify({
         model,
         system: anthropicSystem(systemPrompt),
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: args.maxTokens ?? MAX_OUTPUT_TOKENS,
         messages: normalizeForAnthropic(messages).map(anthropicMessage),
         ...anthropicReplyTuning(model),
       }),

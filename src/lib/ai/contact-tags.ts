@@ -8,17 +8,17 @@
  * which one it is talking to, and tags them so the team can filter.
  *
  * The model can only pick a tag the account already has, and never one
- * that controls the bot itself (`Personal`, `AI lead`). An account with
+ * that controls the bot itself (`Personal`, `AI lead`) or gives access (`Team`). An account with
  * no other tags gets no tagging instruction at all, so nothing changes
  * for it.
  */
-import { AI_LEAD_TAG, PERSONAL_TAG } from './audience'
+import { AI_LEAD_TAG, PERSONAL_TAG, TEAM_TAG } from './audience'
 
 /** Set by the webhook when the first message came from a click-to-WhatsApp ad. */
 export const AD_LEAD_TAG = 'Ad lead'
 
 const TAG_PATTERN = /\[\[TAG\s+([^\]]+?)\s*\]\]/gi
-const RESERVED = new Set([PERSONAL_TAG, AI_LEAD_TAG].map((t) => t.toLowerCase()))
+const RESERVED = new Set([PERSONAL_TAG, AI_LEAD_TAG, TEAM_TAG].map((t) => t.toLowerCase()))
 
 export function parseTagMarkers(text: string): string[] {
   return [...text.matchAll(TAG_PATTERN)].map((m) => m[1].trim()).filter(Boolean)

@@ -44,19 +44,43 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
   }
 }
 
+/**
+ * The model's text exactly as written, for structured jobs (JSON) where
+ * `humanizeReply` and the handoff sentinel must not touch the output.
+ * Same provider and fallback rules as `generateReply`.
+ */
+export async function generateRaw(
+  args: GenerateArgs & { maxTokens: number; timeoutMs: number },
+): Promise<{ text: string; usage: AiUsage | null; provider: AiProvider; model: string }> {
+  const { config, systemPrompt, messages, maxTokens, timeoutMs } = args
+  const call = async (c: { provider: AiProvider; model: string; apiKey: string }) => ({
+    ...(await callProvider(c.provider, c.model, c.apiKey, systemPrompt, messages, { maxTokens, timeoutMs })),
+    provider: c.provider,
+    model: c.model,
+  })
+  try {
+    return await call(config)
+  } catch (err) {
+    if (!config.fallback || !(err instanceof AiError) || err.code === 'unsupported_provider') throw err
+    return call(config.fallback)
+  }
+}
+
 async function callProvider(
   provider: AiProvider,
   model: string,
   apiKey: string,
   systemPrompt: string,
   messages: ChatMessage[],
+  limits: { maxTokens?: number; timeoutMs?: number } = {},
 ): Promise<{ text: string; usage: AiUsage | null }> {
   const providerArgs = {
     apiKey,
     model,
     systemPrompt: provider === 'anthropic' ? systemPrompt : withoutCacheBreak(systemPrompt),
     messages,
-    timeoutMs: aiRequestTimeoutMs(),
+    timeoutMs: limits.timeoutMs ?? aiRequestTimeoutMs(),
+    maxTokens: limits.maxTokens,
   }
   let result: { text: string; usage: AiUsage | null }
   switch (provider) {

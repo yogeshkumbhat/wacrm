@@ -11,7 +11,8 @@
  * sends a message, fires an automation, runs a flow or calls the AI — a
  * backfill that replayed greetings at months of old contacts, or a bot
  * that answered a message the owner just typed, are the two failures
- * this module exists to make impossible.
+ * this module exists to make impossible. The one exception is handed in by
+ * the route as `onEchoText`: a team command typed on the phone, live only.
  *
  * Rows reuse the existing schema (no migration — the Supabase is shared
  * with another CRM instance): an echo or a business-side history message
@@ -101,6 +102,9 @@ export interface CoexDeps {
     ownerUserId: string,
     contactId: string,
   ) => Promise<{ conversation: { id: string } } | null>
+  /** Called once per NEW text typed on the phone (never for history): the team's
+   *  /itinerary command. It decides for itself whether the text concerns it. */
+  onEchoText?: (args: { contactId: string; conversationId: string; messageId: string; text: string }) => Promise<void>
   /** Injected in tests; defaults to `isAutomaticEcho` against `db`. */
   isAutomaticEcho?: (args: { conversationId: string; text: string; sentAt: string }) => Promise<boolean>
 }
@@ -331,6 +335,11 @@ export async function handleMessageEchoes(deps: CoexDeps, value: CoexValue): Pro
         updated_at: new Date().toISOString(),
       })
       .eq('id', t.conversationId)
+    if (deps.onEchoText && m.type === 'text' && m.text?.body) {
+      await deps.onEchoText({ ...t, messageId: m.id, text: m.text.body }).catch((err) =>
+        console.error('[coexistence] phone command failed:', err),
+      )
+    }
   }
   return stored
 }

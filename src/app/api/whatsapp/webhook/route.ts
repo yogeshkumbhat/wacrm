@@ -12,6 +12,7 @@ import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
+import { handleTeamItinerary } from '@/lib/ai/itinerary'
 import { AD_LEAD_TAG, attachNamedTag } from '@/lib/ai/contact-tags'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { buildInboundPayload } from '@/lib/push/payload'
@@ -392,6 +393,11 @@ async function handleCoexistenceWebhookChange(field: string, value: CoexValue) {
     findOrCreateContact,
     findOrCreateConversation,
     fetchMedia,
+    // A team member at the business phone itself, typing /itinerary in the chat with
+    // another team number. Customer threads are ignored inside.
+    onEchoText: async (m) => {
+      await handleTeamItinerary({ accountId: config.account_id, configOwnerUserId: config.user_id, ...m })
+    },
   }, value)
   console.info(`[coexistence] ${field}: stored ${stored}`)
 }
@@ -855,6 +861,21 @@ async function processMessage(
   // so the broadcast's `replied_count` advances (via the aggregate
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
+
+  // The team's own /itinerary command (contacts tagged Team). Before flows
+  // and the AI, so a colleague's request is never answered like a customer's.
+  const teamHandled = message.type === 'text' && message.text?.body
+    ? await handleTeamItinerary({
+        accountId,
+        configOwnerUserId,
+        contactId: contactRecord.id,
+        conversationId: conversation.id,
+        messageId: message.id,
+        text: message.text.body,
+        inbound: true,
+      })
+    : false
+  if (teamHandled) return
 
   // ============================================================
   // Flow runner dispatch.

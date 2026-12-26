@@ -10,6 +10,8 @@ export interface ProviderArgs {
   systemPrompt: string
   messages: ChatMessage[]
   timeoutMs: number
+  /** Output cap. Defaults to the WhatsApp-reply cap; structured jobs need more. */
+  maxTokens?: number
 }
 
 /**
