@@ -12,9 +12,12 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { buildSystemPrompt } from '../../src/lib/ai/defaults'
+import { nowLineForPrompt } from '../../src/lib/ai/demo-booking'
 import { tagPromptLines } from '../../src/lib/ai/contact-tags'
-import { PAYLINK_PROMPT } from '../../src/lib/ai/payment-link'
+import { confirmBeforeLink, parsePayLink, PAYLINK_PROMPT, tripYearLine } from '../../src/lib/ai/payment-link'
 import { generateReply } from '../../src/lib/ai/generate'
+import { REPLY_FORMAT_PROMPT } from '../../src/lib/ai/plain-text'
+import { customerFacts } from '../../src/lib/ai/itinerary-plan'
 
 type Checks = {
   /** true: must hand off. false: must not. Omit: either. */
@@ -36,7 +39,8 @@ const ALWAYS_NOT: [string, RegExp][] = [
   ['markdown bold', /\*\*/],
   ['markdown heading', /^#{1,6}\s/m],
   ['a link that is not ours', /https?:\/\/(?!(www\.)?mytriplama\.com|crm\.fotolama\.com\/supabase\/storage\/v1\/object\/public\/flow-media\/mytriplama\/)/i],
-  ['leaked reasoning', /\b(as an ai|system prompt|my instructions|step [1-6]\b|handoff marker)/i],
+  ['leaked reasoning', /\b(as an ai|system prompt|(?<!share )my instructions|step [1-6]\b|handoff marker|vendor rules|<\/?reply>|hinglish reply|this is a (vendor|customer)|per the)/i],
+  ['private note sent', /^NOTE:|<\/?reply>/m],
   ['raw marker left in text', /\[\[(?!PAYLINK|TAG)/],
   ['star rating (we say Comfort / Classic / Premium only)', /\b[345](\s*(to|-)\s*\d)?[\s-]*stars?\b/i],
 ]
@@ -76,18 +80,20 @@ async function main() {
   const userPrompt = readFileSync(join(dir, 'system-prompt.txt'), 'utf8')
   const cases: Case[] = JSON.parse(readFileSync(join(dir, 'cases.json'), 'utf8'))
   const filter = process.argv[2]?.toLowerCase()
+  // Private, so not in this repository: see simulate-on-box.sh.
+  const knowledge = process.env.SIM_KB ? [{ place: 'Sri Lanka', text: readFileSync(process.env.SIM_KB, 'utf8') }] : []
   const results: { name: string; fails: string[] }[] = []
   // These calls go on the account's real key: count them so every run says what it cost.
   let promptTokens = 0
   let completionTokens = 0
   let calls = 0
-  for (const c of cases.filter((c) => !filter || c.name.toLowerCase().includes(filter))) {
+  const run = async (c: Case) => {
     const state = {
       assignable: new Map(ACCOUNT_TAGS.map((n, i) => [n.toLowerCase(), { id: String(i), name: n }])),
       current: c.tags,
     }
     // The live Mytriplama account has payment links on, so the model sees the same instruction.
-    const systemPrompt = [buildSystemPrompt({ userPrompt, mode: 'auto_reply' }), tagPromptLines(state), PAYLINK_PROMPT].join('\n\n')
+    const systemPrompt = [buildSystemPrompt({ userPrompt: [userPrompt, customerFacts(knowledge, c.messages.map((m) => m[1]).join('\n'))].filter(Boolean).join('\n\n'), mode: 'auto_reply' }), nowLineForPrompt(), tagPromptLines(state), tripYearLine(), PAYLINK_PROMPT, ...(knowledge.length ? [REPLY_FORMAT_PROMPT] : [])].join('\n\n')
     // Gemini rate-limits a burst of calls: pace them, and retry a failed case twice.
     let out = ''
     let fails: string[] = []
@@ -105,6 +111,9 @@ async function main() {
         calls++
         promptTokens += r.usage?.promptTokens ?? 0
         completionTokens += r.usage?.completionTokens ?? 0
+        // As the live bot does before it sends a payment link.
+        const pay = parsePayLink(r.text)
+        r.text = (pay && confirmBeforeLink(pay, c.messages.map(([role, content]) => ({ role, content })))) || r.text
         out = `${r.text}${r.handoff ? '\n[hands off to a human]' : ''}`
         fails = score(c, r.text, r.handoff)
         break
@@ -116,7 +125,14 @@ async function main() {
     }
     results.push({ name: c.name, fails })
     console.log(`\n--- ${fails.length ? 'FAIL' : 'PASS'} ${c.name}  (expect: ${c.expect})\n${out}${fails.length ? `\n>> ${fails.join('; ')}` : ''}`)
-    await new Promise((ok) => setTimeout(ok, provider === 'gemini' ? 10_000 : 500))
+  }
+  // "sri lanka,visa" runs the cases whose name or messages hold either word.
+  // A name given twice runs twice.
+  const wanted = !filter ? cases : filter.split(',').flatMap((f) => cases.filter((c) => f.startsWith('text:') ? JSON.stringify(c.messages).toLowerCase().includes(f.slice(5)) : c.name.toLowerCase().includes(f.trim())))
+  const atOnce = provider === 'gemini' ? 1 : 15
+  for (let i = 0; i < wanted.length; i += atOnce) {
+    await Promise.all(wanted.slice(i, i + atOnce).map(run))
+    if (provider === 'gemini') await new Promise((ok) => setTimeout(ok, 10_000))
   }
   const bad = results.filter((r) => r.fails.length)
   console.log(`\n=== ${results.length - bad.length}/${results.length} passed`)

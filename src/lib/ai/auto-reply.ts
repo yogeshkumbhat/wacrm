@@ -2,6 +2,8 @@ import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
 import { retrieveKnowledge } from './knowledge'
+import { customerFacts, loadPlaceKnowledge } from './itinerary-plan'
+import { REPLY_FORMAT_PROMPT } from './plain-text'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary, holdingReplyDue, HOLDING_REPLY } from './handoff'
@@ -23,7 +25,10 @@ import {
 } from './contact-tags'
 import {
   PAYLINK_PROMPT,
+  confirmBeforeLink,
+  needsPerson,
   parsePayLink,
+  tripYearLine,
   payLinkEnabledFor,
   payLinkMessage,
   requestPayLink,
@@ -251,7 +256,14 @@ export async function dispatchInboundToAiReply(
       return
     }
     // Ground the reply in the account's knowledge base (best-effort).
-    const knowledge = await retrieveKnowledge(
+    // A chat about a place we have a knowledge base for gets all of its facts.
+    const facts = await loadPlaceKnowledge(db, accountId)
+      .then((all) => customerFacts(all, messages.map((m) => m.content).join('\n')))
+      .catch((err) => {
+        console.error('[ai auto-reply] place knowledge not loaded:', err)
+        return ''
+      })
+    const knowledge = facts ? [] : await retrieveKnowledge(
       db,
       accountId,
       config,
@@ -275,7 +287,7 @@ export async function dispatchInboundToAiReply(
     const canPay = payLinkEnabledFor(accountId)
     const systemPrompt = [
       buildSystemPrompt({
-        userPrompt: config.systemPrompt,
+        userPrompt: [config.systemPrompt, facts].filter(Boolean).join('\n\n'),
         mode: 'auto_reply',
         knowledge,
       }),
@@ -287,8 +299,9 @@ export async function dispatchInboundToAiReply(
         : '',
       demoLine,
       tagState ? tagPromptLines(tagState) : '',
-      canPay ? PAYLINK_PROMPT : '',
+      canPay ? `${tripYearLine()}\n${PAYLINK_PROMPT}` : '',
       BUBBLES_PROMPT,
+      facts ? REPLY_FORMAT_PROMPT : '',
     ]
       .filter(Boolean)
       .join('\n\n')
@@ -341,9 +354,14 @@ export async function dispatchInboundToAiReply(
     // booking and a Razorpay link for the advance; we send it with the reply.
     // Another account's model emitting the marker is stripped, never acted on.
     const payReq = text ? parsePayLink(text) : null
+    const confirm = canPay && payReq ? confirmBeforeLink(payReq, messages) : null
     if (text && text.includes('[[PAYLINK')) text = stripPayLink(text)
-    if (canPay && payReq) {
+    if (confirm) {
+      text = confirm
+    } else if (canPay && payReq) {
       try {
+        const why = needsPerson(payReq)
+        if (why) throw new Error(why)
         const { data: who } = await db.from('contacts').select('phone').eq('id', contactId).maybeSingle()
         const link = await requestPayLink(payReq, { phone: who?.phone ?? '', conversationId })
         await engineSendText({
@@ -351,7 +369,7 @@ export async function dispatchInboundToAiReply(
           userId: configOwnerUserId,
           conversationId,
           contactId,
-          text: [joinBubbles(text), payLinkMessage(link)].filter(Boolean).join('\n\n'),
+          text: [joinBubbles(text), payLinkMessage(link, payReq.start)].filter(Boolean).join('\n\n'),
           aiGenerated: true,
         })
         await db

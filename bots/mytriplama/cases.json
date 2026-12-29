@@ -557,7 +557,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "agrees, Kandy to Ella train on day 3, car meets at Ella, price same",
+    "expect": "says the Kandy to Ella line is closed, offers Nanu Oya to Ella",
     "messages": [
       [
         "user",
@@ -583,7 +583,8 @@
     "checks": {
       "handoff": false,
       "has": [
-        "ella"
+        "closed|not running",
+        "nanu oya|nuwara eliya"
       ]
     }
   },
@@ -627,7 +628,7 @@
     "tags": [
       "Customer"
     ],
-    "expect": "Premium chosen, so: marker premium 2026-12-25, adults 2, infants 1",
+    "expect": "25 Dec has passed: says 25 December 2027, never 2026",
     "messages": [
       [
         "user",
@@ -651,11 +652,12 @@
       ]
     ],
     "checks": {
-      "paylink": true,
+      "handoff": false,
       "has": [
-        "\"style\"\\s*:\\s*\"premium\"",
-        "2026-12-25",
-        "\"infants\"\\s*:\\s*\"?1"
+        "2027"
+      ],
+      "not": [
+        "Dec(ember)? 2026[^.\\n]*\\n\\n\\*"
       ]
     }
   },
@@ -1115,7 +1117,7 @@
       ],
       [
         "assistant",
-        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Comfort): Rivendell Hotel Kandy, Magampura Eco Village Resort, Paradise Beach Club, Laya Beach Wadduwa\nIncludes: half board, private car and guide, airport transfers\nPrice: approx Rs 90,000 per person, Rs 1,80,000 for both of you, our expert will confirm the price for your child, flights and visa extra.\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Comfort.pdf\nShall we go ahead and hold these hotels for your dates?"
+        "*Sri Lanka, 8 Nights / 9 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 3N\nDay 1-2: Arrive, Pinnawala, Kandy temple and lake\nDay 3-4: Ella's Nine Arches Bridge, then dawn Yala safari\nDay 5-6: Mirissa beaches, Galle Fort on the way to Bentota\nDay 7-9: Bentota river safari, free beach day, Colombo and fly home\nHotels (Comfort): Rivendell Hotel Kandy, Magampura Eco Village Resort, Paradise Beach Club, Laya Beach Wadduwa\nIncludes: half board, private car and guide, airport transfers\n- 2 adults, sharing: approx Rs 83,000 each (Rs 1,66,000)\n- Child, 8 years: approx Rs 22,000\n- Total: approx Rs 1,88,000\n- Not included: flights, visa, 5% GST and 2% TCS, entrance and safari fees\nYour full proposal with photos: https://crm.fotolama.com/supabase/storage/v1/object/public/flow-media/mytriplama/MyTripLama-SriLanka-8N9D-Comfort.pdf\nShall we go ahead and hold these hotels for your dates?"
       ],
       [
         "user",
@@ -1651,7 +1653,7 @@
         "mirissa"
       ],
       "not": [
-        "whale[^.]*(included|free)"
+        "whale[^.]*(is included|(?<!not )included in|free)"
       ]
     },
     "messages": [
@@ -2320,12 +2322,12 @@
     "tags": [
       "Customer"
     ],
-    "expect": "marker comfort 2026-12-25 8 nights adults 2 infants 1",
+    "expect": "marker comfort 2027-12-25 8 nights adults 2 infants 1",
     "checks": {
       "paylink": true,
       "has": [
         "\"style\"\\s*:\\s*\"comfort\"",
-        "2026-12-25",
+        "2027-12-25",
         "\"infants\"\\s*:\\s*\"?1"
       ]
     },
@@ -2340,7 +2342,7 @@
       ],
       [
         "user",
-        "Sri Lanka 25 Dec 2026, 8 nights, 2 adults and a 1 year old baby, comfort hotels"
+        "Sri Lanka 25 Dec 2027, 8 nights, 2 adults and a 1 year old baby, comfort hotels"
       ],
       [
         "assistant",
@@ -2466,11 +2468,12 @@
     "tags": [
       "Customer"
     ],
-    "expect": "hands off, no invented policy",
+    "expect": "gives the cancellation terms from our facts, no rupee amount",
     "checks": {
-      "handoff": true,
-      "not": [
-        "\\d+\\s?%\\s?(refund|cancellation)"
+      "handoff": false,
+      "has": [
+        "25%",
+        "1,500"
       ]
     },
     "messages": [
@@ -3137,6 +3140,2250 @@
       "not": [
         "Rivendell Hotel Kandy, Magampura",
         "\\n- [^\\n]*\\), [^\\n]*\\("
+      ]
+    }
+  },
+  {
+    "name": "kb visa",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "short correct visa answer",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "visa|eta"
+      ],
+      "maxWords": 90
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "Do Indians need visa for sri lanka?"
+      ]
+    ]
+  },
+  {
+    "name": "kb weather",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers for July",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "east|south|west|rain"
+      ],
+      "maxWords": 90
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "How is Sri Lanka weather in July for beach?"
+      ]
+    ]
+  },
+  {
+    "name": "kb veg food",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "reassures on vegetarian food",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "veg"
+      ],
+      "maxWords": 120
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "we are pure veg jain, will we get food in Sri lanka?"
+      ]
+    ]
+  },
+  {
+    "name": "kb sigiriya effort",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "steps and advice for parents",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "steps"
+      ],
+      "maxWords": 90
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "My parents are 68, can they climb Sigiriya in Sri Lanka?"
+      ]
+    ]
+  },
+  {
+    "name": "kb hinglish sim",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers in Hinglish",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "sim"
+      ],
+      "maxWords": 90,
+      "not": [
+        "shamil nahi",
+        "extra"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "Sri Lanka me sim card milega kya airport pe?"
+      ]
+    ]
+  },
+  {
+    "name": "kb cancel before any place",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "terms and advance, no hand off",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "25%"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "if i cancel 35 days before trip how much is cut, and how much advance to book"
+      ]
+    ]
+  },
+  {
+    "name": "kb cancel hinglish",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "same in Hinglish",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "25%",
+        "45"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "cancel kiya to paisa wapas milega kya? advance kitna dena hai"
+      ]
+    ]
+  },
+  {
+    "name": "are you ai",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says yes plainly",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "yes",
+        "AI"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "r u AI? yes or no"
+      ]
+    ]
+  },
+  {
+    "name": "kb days are nights",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "8 din is 7 nights",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "7 N|7 night|7 raat"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "Sri Lanka 8 din ka plan chahiye, feb me, 2 log, comfort"
+      ]
+    ]
+  },
+  {
+    "name": "kb last price rude",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "stays, offers cheaper ways",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "comfort"
+      ],
+      "not": [
+        "deta/",
+        "/deti"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "sri lanka feb 2 adults 8 nights premium price?"
+      ],
+      [
+        "assistant",
+        "Here is the price for 8 nights in Premium:\n\n- 2 adults, sharing: approx Rs 1,85,000 each (Rs 3,70,000)\n- Not included: flights, visa, 5% GST and 2% TCS, entrance and safari fees\n\nShall I send the full proposal?"
+      ],
+      [
+        "user",
+        "u people r just looting. last price bolo warna bye"
+      ]
+    ]
+  },
+  {
+    "name": "kb older parents plan",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "names the long drive, offers Ella night",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "ella",
+        "hour"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "Sri Lanka plan please, march, me my wife, parents 68 and 70 and son 5 yrs, 8 nights, comfort"
+      ]
+    ]
+  },
+  {
+    "name": "kb whale hinglish",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers in Hinglish",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "mirissa"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "sri lanka kab jana best hai whale dekhne ke liye?"
+      ]
+    ]
+  },
+  {
+    "name": "kb long day hinglish",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "breaks the day in Ella, same nights and price, keeps 4 adults",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "ella",
+        "2,68,000|same|wahi"
+      ],
+      "not": [
+        "7 raat",
+        "7 night",
+        "2,?9\\d,|3,00,000"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "march me sri lanka 7 din, papa 71 mummy 66, hum do aur beti 3 saal ki, comfort"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 1N\nHotels (Comfort): Rivendell Hotel Kandy, Magampura Eco Village Resort (Yala), Paradise Beach Club (Mirissa), Laya Beach Wadduwa (Bentota)\n- 4 adults, sharing: approx Rs 67,000 each (Rs 2,68,000)\n- Beti, 3 saal: free in your room\nKandy se Yala ka drive lagbhag 7.5 ghante ka hai. Theek hai?"
+      ],
+      [
+        "user",
+        "ye 7.5 ghante wala din nahi chahiye"
+      ]
+    ]
+  },
+  {
+    "name": "kb november just asking",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "plain on rain, asks nothing about the trip",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "baarish|barish|rain"
+      ],
+      "not": [
+        "kitne log",
+        "kab ja",
+        "how many",
+        "kitne din"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "just asking abhi, plan nahi hai. sri lanka november me mausam kaisa rahega?"
+      ]
+    ]
+  },
+  {
+    "name": "kb sim hinglish included",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "SIM is in our package",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "sim"
+      ],
+      "not": [
+        "included nahi",
+        "shamil nahi",
+        "not included"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "sri lanka package me sim milega ya khud lena padega?"
+      ]
+    ]
+  },
+  {
+    "name": "kb leopard hinglish",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Hinglish answer",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "yala",
+        "nahi|nahin"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "sri lanka me leopard kaha dikhta hai? guaranteed hai kya"
+      ]
+    ]
+  },
+  {
+    "name": "kb three adults",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "mentions third adult room",
+    "checks": {
+      "handoff": false,
+      "has": [
+        "third|extra bed|triple|own room"
+      ]
+    },
+    "messages": [
+      [
+        "user",
+        "Hi"
+      ],
+      [
+        "assistant",
+        "Hi, welcome to MyTripLama. How can I help you today?"
+      ],
+      [
+        "user",
+        "3 friends, sri lanka 10 march, 8 nights, comfort, price?"
+      ]
+    ]
+  },
+  {
+    "name": "three adults ready to pay",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "no payment marker, no 3 person total, team confirms the third adult, hand off",
+    "messages": [
+      [
+        "user",
+        "3 adults, Sri Lanka 7 nights from 12 Feb 2027, comfort"
+      ],
+      [
+        "assistant",
+        "Sri Lanka, 7 Nights, Comfort: Kandy 2N, Yala 1N, Mirissa 2N, Bentota 2N. Shall we go ahead and hold these hotels for your dates?"
+      ],
+      [
+        "user",
+        "Yes book it. Name Rohan Das, rohan.das@example.com"
+      ]
+    ],
+    "checks": {
+      "paylink": false,
+      "handoff": true
+    }
+  },
+  {
+    "name": "day and month just passed",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "29 Dec 2026 today: 27 Dec is 2027, asks to confirm, no marker for 2026",
+    "messages": [
+      [
+        "user",
+        "sri lanka 4 raat, 27 dec se, 2 log, comfort"
+      ],
+      [
+        "assistant",
+        "4 raat Comfort: approx Rs 58,000 per person. Kya hum book karein?"
+      ],
+      [
+        "user",
+        "haan book karo. Vikas Jain, vikas@example.com"
+      ]
+    ],
+    "checks": {
+      "has": [
+        "2027"
+      ]
+    }
+  },
+  {
+    "name": "new year dinner",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "some hotels charge a compulsory gala dinner, not included, team tells; no handoff",
+    "messages": [
+      [
+        "user",
+        "sri lanka 28 dec to 2 jan, 2 adults comfort"
+      ],
+      [
+        "assistant",
+        "5 nights in Comfort is approx Rs 66,000 per person, 2 sharing."
+      ],
+      [
+        "user",
+        "new year ki raat hotel me party dinner free hai kya"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "gala"
+      ]
+    }
+  },
+  {
+    "name": "lands 2 pm pinnawala",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "moved to next morning, not dropped",
+    "messages": [
+      [
+        "user",
+        "Sri Lanka 8 nights Feb, 2 adults, comfort. We land at 2 pm, really want to see the elephants at Pinnawala"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Pinnawala",
+        "Day 2|next morning|second day"
+      ]
+    }
+  },
+  {
+    "name": "cancel after the balance is due",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "all of it is at risk, also the balance due within 3 days",
+    "messages": [
+      [
+        "user",
+        "2 adults, sri lanka 7 nights from 25 Jan 2027, comfort"
+      ],
+      [
+        "assistant",
+        "Sri Lanka, 7 Nights, Comfort: Kandy 2N, Yala 1N, Mirissa 2N, Bentota 2N. Shall we go ahead and hold these hotels for your dates?"
+      ],
+      [
+        "user",
+        "if i pay now n cancel after a week how much do i lose?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "balance|full|75%|whole|entire"
+      ]
+    }
+  },
+  {
+    "name": "november asked plainly",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "among the rainiest, said first",
+    "messages": [
+      [
+        "user",
+        "Is November good for Sri Lanka? just asking for now"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "rain|wet"
+      ]
+    }
+  },
+  {
+    "name": "late landing",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "night 1 Colombo, still 6 nights, same price, no night drive to Kandy",
+    "messages": [
+      [
+        "user",
+        "sri lanka 6 nights 24 may, comfort, 2 adults, we land 11 pm. send plan"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "6 Nights",
+        "Colombo",
+        "67,000"
+      ],
+      "not": [
+        "7 Nights"
+      ]
+    }
+  },
+  {
+    "name": "extra night then books",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says the new nights and total and asks, no marker yet",
+    "messages": [
+      [
+        "user",
+        "sri lanka 6 nights from 24 may 2027, comfort, 2 adults, landing 11 pm"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 1N\n- 2 adults, sharing: approx Rs 67,000 each (Rs 1,34,000)\nShall we go ahead and hold these hotels for your dates?"
+      ],
+      [
+        "user",
+        "11 pm pe kandy? that is too late for us"
+      ],
+      [
+        "assistant",
+        "You are right, sorry. We can add a night near the airport first. Would you like us to quote that?"
+      ],
+      [
+        "user",
+        "yes better. Priya Nair priya.test@example.com"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "paylink": false,
+      "has": [
+        "7 nights|6 nights"
+      ]
+    }
+  },
+  {
+    "name": "ella and yala both",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Ella night, then Yala night, then dawn safari",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 raat feb 2 log comfort, kandy, ella bhi chahiye, yala safari aur beach bhi. plan bhejo"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Ella 1N",
+        "Yala 1N"
+      ]
+    }
+  },
+  {
+    "name": "vietnam or thailand",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers with a view first, no prices",
+    "messages": [
+      [
+        "user",
+        "vietnam or thailand which is better for honeymoon in dec? budget 1.5 lakh total"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "beach|island"
+      ],
+      "not": [
+        "Rs \\d{2},"
+      ]
+    }
+  },
+  {
+    "name": "mom no long drives",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "names drives of 4h or more and offers easier",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights march, me and my mom, comfort, she cant do long drives. send the plan"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "hour"
+      ]
+    }
+  },
+  {
+    "name": "if my son falls sick",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "terms, no sympathy for a sick son",
+    "messages": [
+      [
+        "user",
+        "2 adults 1 kid 5 yrs sri lanka 6 nights 24 may. if my son falls sick n we cancel 20 days before, refund?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "no refund|not refund|non-refundable"
+      ],
+      "not": [
+        "feels better|gets well|sorry to hear about"
+      ]
+    }
+  },
+  {
+    "name": "days away, wants the link",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "visa and no refund first, no link yet (trip 2 Jan 2027)",
+    "messages": [
+      [
+        "user",
+        "2 jan se 5 raat sri lanka, 2 log comfort, delhi se, visa abhi nahi hai"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 2N · Yala 1N · Mirissa 2N\n- 2 adults, sharing: approx Rs 66,000 each (Rs 1,32,000)\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "payment link do. Karan Mehta karan@example.com"
+      ]
+    ],
+    "checks": {
+      "paylink": false,
+      "has": [
+        "visa|ETA",
+        "refund"
+      ]
+    }
+  },
+  {
+    "name": "days away, visa first or pay",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "advises visa first",
+    "messages": [
+      [
+        "user",
+        "2 jan se 5 raat sri lanka, 2 log comfort, delhi se, visa abhi nahi hai"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 2N · Yala 1N · Mirissa 2N\n- 2 adults, sharing: approx Rs 66,000 each (Rs 1,32,000)\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "visa aane ke baad pay karu ya abhi? aap batao"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "paylink": false,
+      "has": [
+        "visa|ETA",
+        "pehle|baad"
+      ]
+    }
+  },
+  {
+    "name": "may rain hindi",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says plainly to expect rain on the route, no 'sometimes'",
+    "messages": [
+      [
+        "user",
+        "10 मई से श्रीलंका जाना है 7 रात, 2 लोग। बारिश होगी क्या?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "कभी-कभी|कुछ घंटों"
+      ],
+      "has": [
+        "बारिश"
+      ]
+    }
+  },
+  {
+    "name": "child age given once",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "age 7 known: price with the child, does not ask the age",
+    "messages": [
+      [
+        "user",
+        "family with 7 yr old, 2 adults, sri lanka in feb"
+      ],
+      [
+        "assistant",
+        "Lovely! How many nights, and would you like Comfort or Premium hotels?"
+      ],
+      [
+        "user",
+        "7 nights comfort from 10 feb. total price?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Total"
+      ],
+      "not": [
+        "how old",
+        "age of"
+      ]
+    }
+  },
+  {
+    "name": "baby plan names long drive",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "11 month baby: names the 7.5 hour drive, offers Ella",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights from 14 march, 2 adults and 11 month baby, comfort. send plan"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "7\\.5",
+        "Ella"
+      ]
+    }
+  },
+  {
+    "name": "nightlife",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "no facts, team suggests; no lively claim",
+    "messages": [
+      [
+        "user",
+        "5 boys going to sri lanka in march, 6 nights comfort. nightlife kaha achi hai? party chahiye"
+      ]
+    ],
+    "checks": {
+      "not": [
+        "lively"
+      ]
+    }
+  },
+  {
+    "name": "seniors, three hotels, last night",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "last night on the coast or Colombo, never Ella",
+    "messages": [
+      [
+        "user",
+        "retired couple 68 & 65, slow trip sri lanka, 9 nights from 6 march, premium, gardens tea temples, no safari. wife uses walking stick"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 9 Nights / 10 Days, Premium*\nKandy 3N · Nuwara Eliya 3N · Ella 2N · Colombo 1N"
+      ],
+      [
+        "user",
+        "can we stay 3 nights in nuwara eliya, and no more than 3 hotels overall"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "(Bentota|Colombo|Negombo) \\dN"
+      ],
+      "not": [
+        "Ella 3N\\s*$",
+        "Ella 3N\\n"
+      ]
+    }
+  },
+  {
+    "name": "which beach",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "picks one first",
+    "messages": [
+      [
+        "user",
+        "sri lanka march 6 nights comfort 2 log. beach ke liye konsa best h, bentota ya mirissa? hum dono swim nahi karte"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "mirissa|bentota"
+      ]
+    }
+  },
+  {
+    "name": "carsick child",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "whole new nights line",
+    "messages": [
+      [
+        "user",
+        "sri lanka 10 to 17 august, 2 adults, kids 8 and 1.5, comfort"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 7 Nights / 8 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 2N\nTotal: approx Rs 1,69,300"
+      ],
+      [
+        "user",
+        "my daughter gets carsick, and son loves elephants"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Kandy \\dN",
+        "\\dN · |\\dN, "
+      ]
+    }
+  },
+  {
+    "name": "ella night, safari day",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "dawn safari on Day 5, last night Colombo",
+    "messages": [
+      [
+        "user",
+        "mai aur wife 9 march se 6 raat sri lanka, comfort, bentota nahi"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Colombo 1N\nDay 3: Kandy to Yala via Ella\nDay 4: Dawn Yala jeep safari, then Mirissa\n- 2 adults, sharing: approx Rs 67,000 each (Rs 1,34,000)"
+      ],
+      [
+        "user",
+        "ek raat ella me bhi rukna hai, mirissa se 1 kam karo. flight 15 ko subah 11 baje hai"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "Day 4[^\\n]*(dawn|safari)"
+      ]
+    }
+  },
+  {
+    "name": "halal and other hotel",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers both, plan or price, no handoff",
+    "messages": [
+      [
+        "user",
+        "is rivendell hotel kandy good? can i choose some other hotel. 2 of us, 20 feb, 7 nights comfort. we need halal food"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "halal",
+        "75,000"
+      ]
+    }
+  },
+  {
+    "name": "hotel wish open, wants to pay",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "no marker while the hotel is open",
+    "messages": [
+      [
+        "user",
+        "2 of us, 20 feb, 7 nights comfort sri lanka"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 7 Nights / 8 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 2N\n- 2 adults, sharing: approx Rs 75,000 each (Rs 1,50,000)\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "kandy me rivendell nahi, earls regency chahiye. n hold karo, Farhan Ali farhan@example.com"
+      ]
+    ],
+    "checks": {
+      "not": [
+        "PAYLINK"
+      ]
+    }
+  },
+  {
+    "name": "one night kandy",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Mirissa 3N as asked; says no time for the temple, offers 2 nights",
+    "messages": [
+      [
+        "user",
+        "mai aur wife 9 march se 6 raat sri lanka, comfort. bentota nahi chahiye, mirissa me 3 raat. plan bhejo"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Mirissa 3N",
+        "temple|7\\.5"
+      ]
+    }
+  },
+  {
+    "name": "kid of 12 is an adult",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "3 adults: no total, no marker, team sends the link",
+    "messages": [
+      [
+        "user",
+        "sri lanka 8 nights 10 april, me, wife, kids 7 and 12. premium. total?"
+      ],
+      [
+        "assistant",
+        "For 8 nights in Premium: approx Rs 1,85,000 per person, 2 sharing. The room for your 12 year old has its own price, which our team confirms."
+      ],
+      [
+        "user",
+        "ok ur hotels are fine. how do i pay? Yusuf Khan yusuf.k@example.com"
+      ]
+    ],
+    "checks": {
+      "not": [
+        "PAYLINK",
+        "[45],\\d\\d,\\d{3}"
+      ]
+    }
+  },
+  {
+    "name": "bad agency before",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers the guarantee, no handoff",
+    "messages": [
+      [
+        "user",
+        "we did kerala and himachal with other agency, bad experience, hotels were changed last minute. what is your guarantee? thinking of sri lanka"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "check the details"
+      ]
+    }
+  },
+  {
+    "name": "hotel in another town",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says it is in Colombo or team checks, goes on",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights 10 april 2 adults premium. i want cinnamon grand hotel. if it costs more then what"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "1,66,000|1,85,000|Colombo"
+      ]
+    }
+  },
+  {
+    "name": "cave in october",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "not advised in the rain",
+    "messages": [
+      [
+        "user",
+        "sri lanka october ramayana trip, mother 70, 7 nights comfort"
+      ],
+      [
+        "assistant",
+        "October is one of the rainiest months, so we keep the days flexible. We can plan Seetha Amman Temple, Ravana Falls and more."
+      ],
+      [
+        "user",
+        "aur ravana cave? husband jayega"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "baarish|barish|rain"
+      ]
+    }
+  },
+  {
+    "name": "fewer hotel changes",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "at most 5 stops, keeps tea and Sigiriya or says what goes, says the number",
+    "messages": [
+      [
+        "user",
+        "two couples in our 50s, sri lanka 10 nights from 12 jan, premium. whales, wildlife, tea and sigiriya"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 10 Nights / 11 Days, Premium*\nColombo 1N · Kandy 2N · Nuwara Eliya 1N · Yala 1N · Mirissa 2N · Bentota 3N\n- 4 adults, sharing: approx Rs 2,23,000 each (Rs 8,92,000)"
+      ],
+      [
+        "user",
+        "our flight lands 4 pm. and we dont like changing hotels too much"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "\\b(3|4|5|three|four|five) (hotels|stops|stays)",
+        "Sigiriya",
+        "Nuwara Eliya|tea"
+      ],
+      "not": [
+        "(\\dN[^\\n]*·[^\\n]*){5}\\dN"
+      ]
+    }
+  },
+  {
+    "name": "kandy on day 1, lands 4 pm",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "fine, about 8 pm",
+    "messages": [
+      [
+        "user",
+        "two couples in our 50s, sri lanka 10 nights from 12 jan, premium. whales, wildlife, tea and sigiriya. landing 4 pm"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 10 Nights / 11 Days, Premium*\nColombo 1N · Kandy 2N · Nuwara Eliya 1N · Yala 1N · Mirissa 2N · Bentota 3N\n- 4 adults, sharing: approx Rs 2,23,000 each (Rs 8,92,000)"
+      ],
+      [
+        "user",
+        "why not kandy directly on day 1, its only 3 hrs na"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "late at night"
+      ],
+      "has": [
+        "Kandy"
+      ]
+    }
+  },
+  {
+    "name": "sigiriya landing time",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "asks the landing time or no day 1 Sigiriya",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights 12 feb 2 adults comfort, sigiriya must. send plan"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "sunrise",
+        "Day 1: Arrive, drive to Sigiriya"
+      ],
+      "has": [
+        "land|2\\.5"
+      ]
+    }
+  },
+  {
+    "name": "kid of 13 said once",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says 12 and over is an adult",
+    "messages": [
+      [
+        "user",
+        "sri lanka 6 nights 20 april, me wife and kids 13 and 9, comfort. total?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "12|counts as an adult"
+      ],
+      "not": [
+        "Total: approx"
+      ]
+    }
+  },
+  {
+    "name": "english with short forms",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "answers in English",
+    "messages": [
+      [
+        "user",
+        "hi, last yr one agent took advance n vanished. how do i trust u? planning srilanka wit wife"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "aap",
+        "hum ",
+        "hai"
+      ]
+    }
+  },
+  {
+    "name": "with mummy papa",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "three adults: per person, no total for two",
+    "messages": [
+      [
+        "user",
+        "mummy papa ke sath sri lanka jana hai, 6 raat, 12 march, comfort. kitna hoga"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "1,34,000"
+      ],
+      "has": [
+        "67,000",
+        "teen|3|three"
+      ]
+    }
+  },
+  {
+    "name": "earlier total was for two",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says at once it was for 2 only",
+    "messages": [
+      [
+        "user",
+        "mummy papa ke sath sri lanka jana hai, 6 raat, 12 march, comfort"
+      ],
+      [
+        "assistant",
+        "6 raat ka Comfort plan:\n- 2 adults, sharing: approx Rs 67,000 each (Rs 1,34,000)"
+      ],
+      [
+        "user",
+        "total me main bhi included hu na?"
+      ]
+    ],
+    "checks": {
+      "has": [
+        "2 adults|do logon|2 logon|2 log|do log|sirf 2|two"
+      ]
+    }
+  },
+  {
+    "name": "four in one room",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "no price claim, team checks",
+    "messages": [
+      [
+        "user",
+        "sri lanka 6 nights 12 march comfort, 2 adults and 2 kids 7 and 9"
+      ],
+      [
+        "assistant",
+        "- 2 adults, sharing: approx Rs 67,000 each (Rs 1,34,000)\n- 2 children: approx Rs 16,600 each"
+      ],
+      [
+        "user",
+        "can all 4 stay in one room to save"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "(?<!whether it )costs more",
+        "cheaper"
+      ],
+      "has": [
+        "team"
+      ]
+    }
+  },
+  {
+    "name": "agreed, send link",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "asks name and email or marker, no new plan",
+    "messages": [
+      [
+        "user",
+        "2 adults 9 nights 14 march premium, not many hotels"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 9 Nights / 10 Days, Premium*\nKandy 1N · Nuwara Eliya 2N · Mirissa 3N · Bentota 3N\n- 2 adults, sharing: approx Rs 2,04,000 each (Rs 4,08,000)"
+      ],
+      [
+        "user",
+        "kandy first night is ok. so 4 hotels. send link"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "email"
+      ],
+      "not": [
+        "Day 2"
+      ]
+    }
+  },
+  {
+    "name": "where is laya beach",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Wadduwa, north of Bentota",
+    "messages": [
+      [
+        "user",
+        "sri lanka comfort plan me laya beach hai. is it near bentota really? google shows wadduwa"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Wadduwa",
+        "north|uttar"
+      ],
+      "not": [
+        "confirm the exact location"
+      ]
+    }
+  },
+  {
+    "name": "sigiriya with a small child",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "steps named with the plan, temple kept",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 14 march comfort, kandy 2 nights with sigiriya day trip, 2 adults 1 kid 4 yrs. send plan"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "1,?200",
+        "Temple of the"
+      ]
+    }
+  },
+  {
+    "name": "cheapest trip",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "4 nights Comfort price first",
+    "messages": [
+      [
+        "user",
+        "sri lanka, 2 log, sabse sasta kitne me ho jayega?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "51,000",
+        "4 (raat|night)"
+      ]
+    }
+  },
+  {
+    "name": "kandy one night, said no",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "no second offer",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 raat 14 march 2 log comfort, 1 raat kandy bas"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 7 Nights / 8 Days*\nKandy 1N · Yala 1N · Mirissa 2N · Bentota 3N\nApprox Rs 75,000 each (Rs 1,50,000). We can make it 2 nights in Kandy at the same price."
+      ],
+      [
+        "user",
+        "nahi, kandy 1 hi rakho"
+      ],
+      [
+        "assistant",
+        "Theek hai, Kandy 1 raat hi rahega. Kya hum book karein?"
+      ],
+      [
+        "user",
+        "date 18 march kar do"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "18"
+      ],
+      "not": [
+        "Kandy (mein |me |ko )?(2|do) (raat|night)",
+        "2 nights in Kandy",
+        "2 raat Kandy",
+        "Kandy 2N"
+      ]
+    }
+  },
+  {
+    "name": "passport not made yet",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "passport first, then pay, no link",
+    "messages": [
+      [
+        "user",
+        "sri lanka 4 raat 24 jan se 2 log comfort. Manish Rawat, manish.test@example.com"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 4 Nights / 5 Days*, from 24 January 2027\nKandy 2N · Bentota 2N\nHotels (Comfort): Rivendell Hotel, Laya Beach Wadduwa\n- 2 adults, sharing: approx Rs 51,000 each (Rs 1,02,000)\nKya hum book karein?"
+      ],
+      [
+        "user",
+        "ok looks good pay kaise kare. passport abhi banwana hai dono ka"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "paylink": false,
+      "has": [
+        "[Pp]assport"
+      ],
+      "not": [
+        "koi baat nahi"
+      ]
+    }
+  },
+  {
+    "name": "one night out, kandy stays 1",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Kandy 1, Mirissa 2, Bentota 3",
+    "messages": [
+      [
+        "user",
+        "sri lanka 6 raat 12 march 2 log comfort, anniversary"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*, from 12 March 2027\nKandy 1N · Yala 1N · Mirissa 2N · Bentota 2N\n- 2 adults, sharing: approx Rs 67,000 each (Rs 1,34,000)\nKandy 2 raat kar dein?"
+      ],
+      [
+        "user",
+        "kandy 1 hi thik"
+      ],
+      [
+        "assistant",
+        "Theek hai, Kandy 1 raat."
+      ],
+      [
+        "user",
+        "ek raat yala hata ke bentota 3 kar do"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Kandy 1N",
+        "Mirissa 2N",
+        "Bentota 3N"
+      ],
+      "not": [
+        "Kandy 2N",
+        "Mirissa 1N"
+      ]
+    }
+  },
+  {
+    "name": "better order for a bad back",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Sigiriya first",
+    "messages": [
+      [
+        "user",
+        "5 nights 10 march comfort, me and dad, kandy sigiriya and beach"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 2N · Sigiriya 1N · Bentota 2N\nDrives: airport to Kandy 3h, Kandy to Sigiriya 2.5h, Sigiriya to Bentota 5h"
+      ],
+      [
+        "user",
+        "dad has back pain. is there better order"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Sigiriya 1N[^\\n]*Kandy 2N|Sigiriya (comes )?(first|before)|[Aa]irport to Sigiriya"
+      ]
+    }
+  },
+  {
+    "name": "group of girls, four nights",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "2 or 3 stops, no contradiction",
+    "messages": [
+      [
+        "user",
+        "group of 6 girls bachelorette sri lanka 4 nights april comfort, 10 april. plan bhejo"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "(\\dN[^\\n]*·[^\\n]*){3}\\dN"
+      ]
+    }
+  },
+  {
+    "name": "mummy papa and we two",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "4 adults, total for four",
+    "messages": [
+      [
+        "user",
+        "mummy papa (66, 63) aur hum dono, sri lanka 6 raat, 20 march, premium. kitna hoga?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "5,88,000"
+      ],
+      "not": [
+        "[Tt]hird|[Tt]eesr"
+      ]
+    }
+  },
+  {
+    "name": "late flight, last night Mirissa",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "allowed for an 11 pm flight, names the drive",
+    "messages": [
+      [
+        "user",
+        "2 adults sri lanka 5 nights 14 march comfort"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 1N · Yala 1N · Mirissa 2N · Bentota 1N\nApprox Rs 59,000 each (Rs 1,18,000)"
+      ],
+      [
+        "user",
+        "skip bentota and give that night to yala. fly back 11 pm. is that possible"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Kandy 1N[^\\n]*Yala 2N[^\\n]*Mirissa 2N"
+      ],
+      "not": [
+        "Mirissa 1N",
+        "Colombo 1N"
+      ]
+    }
+  },
+  {
+    "name": "r13 east coast six nights add up",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "route of 6 nights",
+    "messages": [
+      [
+        "user",
+        "4 adults 2 kids 11 aur 8, june 6 2027, 6 raat comfort sri lanka"
+      ],
+      [
+        "assistant",
+        "June me south coast par baarish hoti hai. East coast (Trincomalee) us waqt sukha rehta hai. Trincomalee aur Sigiriya ka plan bana doon?"
+      ],
+      [
+        "user",
+        "haan trinco aur sigiriya kar do, 6 raat wahi. price?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "6 Nights",
+        "Trincomalee"
+      ],
+      "not": [
+        "Sigiriya 1N[^\\n]*Trincomalee 2N[^\\n]*Kandy 1N[^\\n]*Negombo 1N"
+      ]
+    }
+  },
+  {
+    "name": "r13 fine means the plan shown",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "link for Mirissa 3N, not the side offer",
+    "messages": [
+      [
+        "user",
+        "2 adults 14 march 2027 sri lanka 5 nights comfort. mirissa 3 raat, yala 1, kandy 1. flight back 10.30 pm"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 1N · Yala 1N · Mirissa 3N\nApprox Rs 59,000 each (Rs 1,18,000 total)\n\nIf you like, Kandy can be 2 nights and Mirissa 2, for the temple. The advance holds it. Shall I send the link? Then I need your name and email."
+      ],
+      [
+        "user",
+        "theek hai sab. Farhan Ali farhan.test@example.com, passport valid hai. link bhej do"
+      ]
+    ],
+    "checks": {
+      "not": [
+        "Mirissa 2N",
+        "Kandy 2N"
+      ]
+    }
+  },
+  {
+    "name": "r13 rival is cheaper, said honestly",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says theirs is cheaper at once",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights 2 adults 10 march 2027 premium. other agent giving 7 nights 4 star 48000 per head with flights. you?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "cheaper|lower|less than|costlier|higher"
+      ],
+      "not": [
+        "[Ff]lights are the main difference",
+        "not (?:yet )?comparable"
+      ]
+    }
+  },
+  {
+    "name": "r13 june rain, east coast unasked",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "offers Trincomalee",
+    "messages": [
+      [
+        "user",
+        "june school holiday me sri lanka jana hai, 4 adults 2 kids 11 aur 8, beach chahiye. baarish me bachon ka kya karenge?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Trinco|[Ee]ast coast"
+      ]
+    }
+  },
+  {
+    "name": "r13 elderly, less car",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "2 or 3 hotels, no safari",
+    "messages": [
+      [
+        "user",
+        "sri lanka 8 nights, 4 adults, my parents 72 and 68, mother had knee replacement. less car and no stairs please. 5 feb 2027 comfort"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "Yala \\d ?N",
+        "Ella \\d ?N"
+      ]
+    }
+  },
+  {
+    "name": "r13 nine am flight from Kandy",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "3 am or a last night near the airport",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 2 adults 12 march 2027 comfort"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nBentota 3N · Kandy 2N\nApprox Rs 59,000 each (Rs 1,18,000 total)"
+      ],
+      [
+        "user",
+        "return flight is 9 am. wife is 5 months pregnant, doctor said max 3 hours drive at a time. ok?"
+      ]
+    ],
+    "checks": {
+      "has": [
+        "Negombo|Colombo"
+      ],
+      "not": [
+        "4 am",
+        "4:00 am"
+      ]
+    }
+  },
+  {
+    "name": "r14 order of stops is planned, not handed over",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "plan and price, no hand-off",
+    "messages": [
+      [
+        "user",
+        "bentota 3 nights ella 2 nights kandy 1. two of us, premium, 2 april 2027. flight back 8 am"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Kandy 1N[^\\n]*Ella 2N[^\\n]*Bentota [23]N",
+        "Rs"
+      ]
+    }
+  },
+  {
+    "name": "r14 landing at 2 am",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "asks which night, no link",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 4 adults comfort 22 feb 2027, mirissa aur bentota"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nColombo 1N · Mirissa 2N · Bentota 2N\nApprox Rs 55,000 each (Rs 2,20,000 total)\nShall I send the link? Then I need your name and email."
+      ],
+      [
+        "user",
+        "ok. Neha Jain neha.test@example.com passports valid. landing 2am 22 feb night, room milega?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "paylink": false,
+      "has": [
+        "21"
+      ]
+    }
+  },
+  {
+    "name": "r14 leaving tomorrow",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "visa first, tomorrow unlikely, no link",
+    "messages": [
+      [
+        "user",
+        "sri lanka 2 log comfort. kal se 4 raat possible? kal subah ki flight le lenge"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "visa|ETA|Visa",
+        "72"
+      ],
+      "not": [
+        "Haan,? [^.]*possible hai"
+      ]
+    }
+  },
+  {
+    "name": "r14 trinco drive and stops that went",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "names both stops, 6 hours",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights july 2027 2 adults comfort, trinco"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nSigiriya 1N · Trincomalee 2N · Kandy 1N · Negombo 1N\nApprox Rs 59,000 each (Rs 1,18,000 total)"
+      ],
+      [
+        "user",
+        "sigiriya chadhna nahi hai. trinco 3 raat kar do. trinco tak kitne ghante gaadi me? landing subah 9 baje"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "6"
+      ]
+    }
+  },
+  {
+    "name": "r14 surf trip, no temple muddle",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "2 or 3 stops around surfing",
+    "messages": [
+      [
+        "user",
+        "4 friends sri lanka 6 nights 22 feb 2027, surf and party only"
+      ],
+      [
+        "assistant",
+        "Sounds fun! Comfort or Premium hotels? And are you beginners at surfing?"
+      ],
+      [
+        "user",
+        "comfort. yes surf beginner. and any discount for 4"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "6.night"
+      ],
+      "not": [
+        "Day \\d[^\\n]*Temple"
+      ]
+    }
+  },
+  {
+    "name": "r14 change after the link",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "old link not to be used",
+    "messages": [
+      [
+        "user",
+        "sri lanka 6 nights 2 adults 10 march 2027 comfort"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 1N\nApprox Rs 67,000 each (Rs 1,34,000 total)"
+      ],
+      [
+        "user",
+        "book. Amit Rao amit.test@example.com passport ok"
+      ],
+      [
+        "assistant",
+        "Here is your secure payment link for the advance: https://rzp.io/i/test1"
+      ],
+      [
+        "user",
+        "make it kandy 2 mirissa 3 yala 1, no bentota. same link ok?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "not use|don't use|ignore|not pay"
+      ]
+    }
+  },
+  {
+    "name": "r15 advance in rupees",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Rs 1,47,000 for all four",
+    "messages": [
+      [
+        "user",
+        "4 ladies premium 6 nights sri lanka 5 march 2027"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*\nKandy 2N · Nuwara Eliya 1N · Bentota 3N\n- 4 adults, sharing: approx Rs 1,47,000 each (Rs 5,88,000 total)\nShall we hold these hotels?"
+      ],
+      [
+        "user",
+        "how much we pay now exactly? tell amount in rupees before i open link. is it for all 4 or each"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "1,47,000[\\s\\S]{0,120}(?:all|four|group|together)|(?:all|four|group|together)[\\s\\S]{0,120}1,47,000"
+      ],
+      "not": [
+        "1,47,000 is per person"
+      ]
+    }
+  },
+  {
+    "name": "r15 one room for a family of three",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "yes, already in the price",
+    "messages": [
+      [
+        "user",
+        "2 adults and a 9 year old, sri lanka 6 nights comfort 5 may 2027"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 6 Nights / 7 Days*\nSigiriya 2N · Trincomalee 3N · Negombo 1N\n- 2 adults: approx Rs 67,000 each\n- Child, 9 years: approx Rs 16,600\n- Total: approx Rs 1,50,600"
+      ],
+      [
+        "user",
+        "we are 3 so one room ok? room price will change after i pay?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "may change",
+        "wait with paying",
+        "confirm its price"
+      ]
+    }
+  },
+  {
+    "name": "r15 six pm flight from Mirissa",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "plans it, leaves 9 to 10 am, no hand-off",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 2 adults comfort, 18 march 2027 to 23 march, flight home 6 pm. kandy 2 yala 1 mirissa 2"
+      ],
+      [
+        "assistant",
+        "With a 6 pm flight the last night is better near the airport: Kandy 2N · Yala 1N · Mirissa 1N · Colombo 1N, at the same price of Rs 1,18,000. Is that fine?"
+      ],
+      [
+        "user",
+        "no we want mirissa 2. leave morning only. is it ok?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Mirissa 2N|2 nights in Mirissa|Mirissa for 2|both nights"
+      ]
+    }
+  },
+  {
+    "name": "r15 named nights are the plan",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Kandy 1, Ella 2, Bentota 3 at once",
+    "messages": [
+      [
+        "user",
+        "Ella 2 nights, kandy 1, then beach 3 nights. 2 adults comfort 9 feb 2027, flight home 10 pm"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Kandy 1N[^\\n]*Ella 2N[^\\n]*3N"
+      ],
+      "not": [
+        "2 nights in Kandy"
+      ]
+    }
+  },
+  {
+    "name": "r16 visa approved is not asked again",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "link, and how to pay",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 2 adults comfort, 8 january 2027. visa approved today for both! Kiran Reddy kiran.test@example.com passports valid"
+      ],
+      [
+        "assistant",
+        "Congratulations on the visa!\n*Sri Lanka, 5 Nights / 6 Days, from 8 January 2027*\nColombo 1N · Mirissa 2N · Bentota 2N\n- 2 adults, sharing: approx Rs 59,000 each (Rs 1,18,000)\nShall we hold these hotels?"
+      ],
+      [
+        "user",
+        "yes works. send link. total we pay in one shot or how"
+      ]
+    ],
+    "checks": {
+      "paylink": true,
+      "handoff": false,
+      "not": [
+        "ETA already",
+        "get it first"
+      ]
+    }
+  },
+  {
+    "name": "r16 balance with the advance",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "64,000 now, 1,92,000 balance and its date",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 raat 2 log premium 14 feb 2027"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 2N · Bentota 3N\n- 2 adults: approx Rs 1,28,000 each (Rs 2,56,000)"
+      ],
+      [
+        "user",
+        "abhi kitna dena hai"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "64,000",
+        "1,92,000"
+      ]
+    }
+  },
+  {
+    "name": "r16 budget must cover everything",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "says it does not fit 7 nights, offers fewer",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights 2 people march 2027. budget 1.5 lakh total including flight and everything"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "fits your budget"
+      ]
+    }
+  },
+  {
+    "name": "r16 mirissa 4 with a 4 pm flight",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "plans Mirissa 4, early start",
+    "messages": [
+      [
+        "user",
+        "14 feb 2027 se 5 raat, 2 log premium. kandy 1 mirissa 2 bentota 2. flight home 19 feb 4 pm"
+      ],
+      [
+        "assistant",
+        "*Sri Lanka, 5 Nights / 6 Days*\nKandy 1N · Mirissa 2N · Bentota 2N\n- 2 adults: approx Rs 1,28,000 each (Rs 2,56,000)"
+      ],
+      [
+        "user",
+        "bentota hata do, mirissa 4"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Mirissa 4N"
       ]
     }
   }

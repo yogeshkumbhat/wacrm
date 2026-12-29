@@ -26,7 +26,7 @@ describe('generateGemini', () => {
     const r = await generateGemini(args)
     expect(r.text).toBe('hello')
     expect(calls[0].url).toBe(GEMINI_URL)
-    expect(calls[0].body).toMatchObject({ model: 'gemini-flash-latest', reasoning_effort: 'low', max_tokens: 4096 })
+    expect(calls[0].body).toMatchObject({ model: 'gemini-flash-latest', reasoning_effort: 'low', max_tokens: 8192 })
   })
 
   it('falls back to Flash-Lite when the main model is overloaded', async () => {

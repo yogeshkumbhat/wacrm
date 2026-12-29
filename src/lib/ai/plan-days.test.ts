@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { dropLinkWarning, dropRepeatedKandyOffer, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
+
+const nights = 'Kandy 2N · Ella 1N · Yala 1N · Mirissa 1N · Colombo 1N'
+
+describe('planDaysFault', () => {
+  it('finds a dawn safari on the day they arrive', () => {
+    expect(planDaysFault(`- ${nights}\nDay 1-2: Kandy\nDay 3: Kandy to Ella\nDay 4: Ella to Yala, dawn Yala jeep safari\nDay 5: Yala to Mirissa\nDay 6: Colombo\nDay 7: Airport`)).toContain('safari is on Day 5')
+  })
+  it('accepts the morning after, also in a range', () => {
+    expect(planDaysFault(`${nights}\nDay 4: Ella to Yala\nDay 5: Dawn Yala jeep safari, then Mirissa`)).toBeNull()
+    expect(planDaysFault(`${nights}\nDay 4-5: Drive to Yala; Day 5 dawn jeep safari`)).toBeNull()
+    expect(planDaysFault('Kandy 2N · Yala 2N · Mirissa 2N\nDay 5: Dawn safari')).toBeNull()
+  })
+  it('leaves alone an afternoon safari, one named for the next morning, and plans without Yala', () => {
+    expect(planDaysFault(`${nights}\nDay 4: Ella to Yala, optional afternoon safari`)).toBeNull()
+    expect(planDaysFault(`${nights}\nDay 4: Ella to Yala, safari next morning`)).toBeNull()
+    expect(planDaysFault('Kandy 3N · Bentota 3N\nDay 2: Minneriya safari')).toBeNull()
+    expect(planDaysFault('Hello, which month?')).toBeNull()
+  })
+  it('finds a day too many in one town', () => {
+    const plan = (six: string, seven: string) => `Kandy 2N · Yala 1N · Mirissa 2N · Bentota 2N\nDay 1-2: Kandy\nDay 3: Drive to Yala\nDay 4: Dawn Yala safari, then Mirissa\n${six}\n${seven}`
+    expect(planDaysFault(plan('Day 5-6: Mirissa beach', 'Day 7-8: Bentota'))).toContain('Day 6 has to end in Bentota')
+    expect(planDaysFault(plan('Day 5: Mirissa beach', 'Day 6-8: Bentota'))).toBeNull()
+  })
+  it('leaves a nights line alone that is not of these days', () => {
+    expect(planDaysFault('Kandy 1N · Mirissa 3N\nDay 1-2: Kandy\nDay 3: Yala\nDay 4: Dawn safari')).toBeNull()
+  })
+})
+
+describe('passedStartFault', () => {
+  const now = new Date('2026-12-29T06:00:00Z')
+  const plan = (start: string) => `Your trip from ${start}\nDay 1-2: Kandy\nDay 3: Yala\nDay 4: Mirissa`
+  it('finds a plan that starts in the past', () => {
+    expect(passedStartFault(plan('25 December 2026'), now)).toContain('already passed')
+    expect(passedStartFault(plan('25th Dec, 2027'), now)).toBeNull()
+    expect(passedStartFault(plan('25 December 2027, as 25 December 2026 has passed'), now)).toBeNull()
+    expect(passedStartFault('The cyclone was on 28 November 2025.', now)).toBeNull()
+  })
+})
+
+describe('nightsSumFault', () => {
+  it('adds the nights line up', () => {
+    const plan = (n: number) => `*Sri Lanka, ${n} Nights / ${n + 1} Days*\nSigiriya 1N · Trincomalee 2N · Kandy 1N · Negombo 1N\nDay 1: Arrive`
+    expect(nightsSumFault(plan(6))).toContain('adds up to 5 nights')
+    expect(nightsSumFault(plan(5))).toBeNull()
+    expect(nightsSumFault('Kandy 2N · Yala 1N, or 4 Nights / 5 Days, or 3 Nights / 4 Days')).toBeNull()
+  })
+})
+
+describe('templeFault', () => {
+  it('finds a plan that has the temple and says there is no time for it', () => {
+    const note = 'With one night in Kandy there is no time for the Temple of the Tooth.'
+    expect(templeFault(`Day 1: Arrive, Kandy (Temple of the Tooth, Kandy Lake)\n${note}`)).toContain('take it out')
+    expect(templeFault(`Day 1: Arrive, Kandy Lake\n${note}`)).toBeNull()
+    expect(templeFault('Day 2: Temple of the Tooth')).toBeNull()
+  })
+})
+
+describe('dropRepeatedKandyOffer', () => {
+  const note = 'Day 6: Airport\nWith one night in Kandy there is no time for the Temple of the Tooth, and Kandy to Ella is a 5 hour drive; we can make it 2 nights in Kandy and take one from Bentota, at the same price.\n\nShall we hold it?'
+  it('offers a second Kandy night once, and never against nights they named', () => {
+    expect(dropRepeatedKandyOffer(note, [{ role: 'user', content: 'sri lanka 6 nights' }])).toBe(note)
+    const short = note.replace('; we can make it 2 nights in Kandy and take one from Bentota, at the same price.', '.')
+    expect(dropRepeatedKandyOffer(note, [{ role: 'user', content: 'Ella 2 nights, kandy 1, then beach 3 nights' }])).toBe(short)
+    expect(dropRepeatedKandyOffer(note, [{ role: 'assistant', content: note }, { role: 'user', content: 'ok' }])).toBe(short)
+    expect(dropRepeatedKandyOffer('*Sri Lanka*\nKandy 2N, 2 nights in Kandy', [{ role: 'user', content: 'kandy 1' }])).toContain('2 nights in Kandy')
+  })
+})
+
+describe('the last checks', () => {
+  it('counts the day lines', () => {
+    const plan = (n: number) => `*Sri Lanka, 3 Nights / 4 Days*\nKandy 2N · Colombo 1N\nDay 1: Kandy\nDay 2-3: Kandy, Colombo\nDay ${n}: Airport`
+    expect(nightsSumFault(plan(5))).toContain('the last line is Day 4')
+    expect(nightsSumFault(plan(4))).toBeNull()
+  })
+  it('speaks of an earlier link only when there was one', () => {
+    const text = 'Please do not use the earlier link, as the route has changed. Here is the plan.'
+    expect(dropLinkWarning(text, [{ role: 'user', content: 'sigiriya first' }])).toBe('Here is the plan.')
+    expect(dropLinkWarning(text, [{ role: 'assistant', content: 'To confirm your booking (WR-1), please pay the booking amount here:\nhttps://rzp.io/i/x' }])).toBe(text)
+    expect(dropLinkWarning(text, [{ role: 'assistant', content: 'ok [[PAYLINK {}]]' }])).toBe(text)
+  })
+})

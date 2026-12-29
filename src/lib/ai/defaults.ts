@@ -33,7 +33,7 @@ export function withoutCacheBreak(systemPrompt: string): string {
 
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
-export const MAX_OUTPUT_TOKENS = 4096
+export const MAX_OUTPUT_TOKENS = 8192
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 const DEFAULT_CONTEXT_MESSAGE_LIMIT = 40

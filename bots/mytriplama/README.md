@@ -46,32 +46,52 @@ overwrites it. The AI key is not in git; ask the owner for it.
 A contact tagged **`Team`** (add or remove the tag by hand in the CRM, no deploy) can type:
 
 ```
-/itinerary Rahul, Sri Lanka 5N, from 12 Feb, 2 adults, 85000 pp     a saved trip
-/itinerary Neha, Bali ... Day 1: ... Day 2: ...                     everything typed
-make day 3 Ella instead                                             change the last PDF (within an hour)
-/trips                                                              the saved trips
+/itinerary Rahul, Sri Lanka 6N, from 12 Feb, 2 adults, 4 star, 85000 pp   the bot plans it
+/itinerary saved Sri Lanka 5N, Rahul, 12 Feb, 2 adults, 85000 pp          a trip saved on the site
+/itinerary Neha, Bali ... Day 1: ... Day 2: ...                           everything typed
+swap day 2 and 3 / add Ella / 2000 discount                               change the draft or PDF (within an hour)
+ok                                                                        make the PDF
+/trips                                                                    the saved trips
 ```
 
 - **From where.** A Team member's own phone to the business number, or the business phone itself
   in its chat with a Team contact. Not the number's own "message yourself" chat: Meta refuses a
   number sending to itself (131021). Not groups. In any other chat the command does nothing.
-- **It asks first** when the plan, date, travellers or price is missing or contradictory, all in
-  one message. "skip" goes ahead without them; whatever is left out is named under the PDF.
-- **Nothing is invented.** The model only sorts words into fields. A price is printed only if that
-  amount was typed; saved hotels are dropped once the route changes.
+- **Draft first, PDF on "ok".** Two messages: the draft, safe to forward, and a note for the team
+  with cost, margin, what is missing and what to look at ("Not done: ...", a 5 hour drive, a hotel
+  of another class, a sight on two days). "ok" prints exactly the draft, no model in between.
+- **Planned trips** need a document of the account titled "<Place> travel knowledge base" in
+  `ai_knowledge_documents` (its source is in the private website repository, `data/knowledge/`).
+  A new place needs a document, not a deploy. The model writes the days; hotels are looked up by
+  code from the document's hotel list, by star.
+- **Saved and typed trips** ask for name, date, travellers and cost, all in one message. "skip"
+  goes ahead without them.
+- **Price.** The typed amount is our cost. `ITINERARY_MARGIN_PP` in the server's `.env` is added per
+  paying person, children too, then a discount is taken off. "final price 90000" prints it as typed.
+  The amount is private and this repository is public: never write it here. A price is
+  printed only if that amount was typed.
+- **Price changes** follow rules in code, not the model: a typed total is printed as it is; extras
+  (a room, a visa per person) stay when the cost per person changes and carry no margin; a discount
+  drops with a new price unless it is typed again. Whatever fell out, and any amount in the message
+  that the price does not use, is named in the note for the team.
 - **A change is a second, narrow model call** that sees the whole plan and may only edit, add,
-  remove or swap named days. The first design had it return the full day list, and it once left
-  day 6 out. The "Changed:" line is worked out by comparing the two requests, never taken from
-  the model, which had claimed changes it did not make.
-- What the last PDF held is kept in memory (`sentBodies`). After a CRM restart a change is read
-  from the chat alone, which still works but is less exact.
-- Saved trips are the website's packages (published and draft) with a day plan: edit them in
-  mytriplama.com/admin. Code: `src/lib/ai/itinerary.ts` here, `/api/bot/itinerary` on the site,
-  same env as the payment link (`PAYLINK_*`; `ITINERARY_API_URL` overrides the address).
-- `bash bots/mytriplama/simulate-itinerary-on-box.sh [filter]` plays the chats in
-  `itinerary-cases.json` with the live AI key (paid) and the staging site: 22 chats, 51 turns,
-  about 70 model calls. The filter takes a list: `"17 ,20 ,17 "`. 2026-12-27: 50/51, then the
-  miss ("keep 8N") fixed and its chat passed three times.
+  remove or swap named days. The "Changed:" line is worked out by comparing the two requests.
+- What the last draft or PDF held is kept in memory (`sentBodies`). After a CRM restart an "ok"
+  shows a new draft instead of printing one nobody saw.
+- Saved trips are the website's packages: edit them in mytriplama.com/admin. Code:
+  `src/lib/ai/itinerary.ts`, `itinerary-plan.ts`; `/api/bot/itinerary` on the site, same env as the
+  payment link (`PAYLINK_*`; `ITINERARY_API_URL` overrides the address).
+- `bash bots/mytriplama/simulate-itinerary-on-box.sh [filter]` plays `itinerary-cases.json` with the
+  live AI key (paid) and the staging site: 34 chats, 87 turns, about 125 model calls. The filter
+  takes a list: `"17,20,33"`. `SIM_SCRIPT=chat-server.ts` starts a live chat with both bots instead,
+  for a person or an agent who wants to try them (see that file).
+
+## The customer bot and the knowledge base
+
+Once a chat names a place we have a document for, `customerFacts` adds its facts (visa, weather,
+trains, food, terms) to the prompt, whole. Hotels, prices and what is included stay with
+`system-prompt.txt`. Never ask the model to write notes or its working in the answer: the API ends
+such replies half way with `stop_reason: "refusal"`. A refused reply is never sent, a person takes over.
 
 ## Proposal PDFs
 
@@ -148,6 +168,9 @@ dropped. Code deploys for the bot go to `wacrm-fotolama` too.
   (`apps/web/src/lib/bot-booking.ts`, the model's total is ignored), opens a booking flagged
   `[WhatsApp bot]` with the agreed plan in its notes, and returns a 7-day Razorpay link for a
   25% advance (`BOT_ADVANCE_PERCENT`). Same phone and start date within 48h reuses the link.
+- **Checked before a link is made** (`needsPerson`, `confirmBeforeLink`): the nights of the route add
+  up to the nights paid for and the adults are even, or a person takes over; a route other than the
+  last plan shown is shown again and asked first.
 - **Config.** `/var/www/wacrm-fotolama/.env`: `PAYLINK_ACCOUNT_ID`, `PAYLINK_API_URL`,
   `PAYLINK_API_SECRET`. The site's `apps/web/.env` (not the repo root `.env`) holds the same
   value as `BOT_API_SECRET`; staging has its own secret. Point `PAYLINK_API_URL` at

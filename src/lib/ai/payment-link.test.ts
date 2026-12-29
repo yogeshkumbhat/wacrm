@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { parsePayLink, payLinkEnabledFor, payLinkMessage, requestPayLink, stripPayLink } from './payment-link'
+import { confirmBeforeLink, needsPerson, parsePayLink, payLinkEnabledFor, payLinkMessage, requestPayLink, stripPayLink } from './payment-link'
 
 const MARK =
   '[[PAYLINK {"name":"Yogesh K","email":"y@example.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D, Comfort","total":180000,"plan":"Kandy 2N, Ella 1N, Yala 1N, Mirissa 2N, Bentota 2N"}]]'
@@ -58,5 +58,27 @@ describe('payment link marker', () => {
     expect(payLinkMessage({ bookingCode: 'WR-1', amountInr: 45000, totalInr: 180000, url: 'https://s/pay/t', reused: false })).toBe(
       'To confirm your booking (WR-1), please pay the booking amount of Rs 45,000 here:\nhttps://s/pay/t\nThe balance of Rs 1,35,000 is due before travel.',
     )
+  })
+
+  it('says what is lost when the trip is near', () => {
+    const r = { bookingCode: 'WR-1', amountInr: 45000, totalInr: 180000, url: 'https://s/pay/t', reused: false }
+    const now = new Date('2026-12-29T06:00:00Z')
+    expect(payLinkMessage(r, '2027-01-20', now)).toContain('within 3 days of booking.\n\nPlease note before you pay: your trip starts in 22 days, so nothing can be refunded')
+    expect(payLinkMessage(r, '2027-02-05', now)).toContain('25% of the full trip price')
+    expect(payLinkMessage(r, '2027-01-20', now)).toContain('passport valid')
+    expect(payLinkMessage(r, '2027-02-12', now)).toMatch(/is due by 1 January 2027\.$/)
+    expect(payLinkMessage(r, '2027-04-20', now)).toMatch(/is due by 6 March 2027\.$/)
+  })
+})
+
+describe('the route in a link', () => {
+  const now = new Date('2026-12-29T06:00:00Z')
+  const r = (plan: string) => ({ name: 'A B', email: 'a@example.com', start: '2027-03-14', nights: 6, adults: 2, children: 0, infants: 0, style: 'comfort' as const, title: 'Sri Lanka', total: 134000, plan })
+  const chat = [{ role: 'assistant', content: '*Sri Lanka, 6 Nights / 7 Days*\nKandy 1N · Yala 1N · Mirissa 3N · Colombo 1N' }, { role: 'user', content: 'theek hai sab' }]
+  it('is the one they saw, and adds up', () => {
+    expect(confirmBeforeLink(r('Kandy 1N, Yala 1N, Mirissa 3N, Colombo 1N; by train'), chat, now)).toBeNull()
+    expect(confirmBeforeLink(r('Kandy 2N, Yala 1N, Mirissa 2N, Colombo 1N'), chat, now)).toContain('- Kandy 2N · Yala 1N · Mirissa 2N · Colombo 1N')
+    expect(needsPerson(r('Kandy 1N, Yala 1N, Mirissa 3N'))).toContain('is not 6 nights')
+    expect(needsPerson(r('Kandy 1N, Yala 1N, Mirissa 3N, Colombo 1N'))).toBeNull()
   })
 })

@@ -1,580 +1,1957 @@
 [
- {
-  "name": "01 saved trip, all given",
-  "turns": [
-   {
-    "say": "/itinerary Rahul, Sri Lanka 5N, from 12 Feb, 2 adults 1 child, 85000 pp",
-    "kind": "pdf",
-    "has": [
-     "12 Feb to 17 Feb 2027",
-     "2 adults, 1 child",
-     "85,000 per person",
-     "Rahul",
-     "\"days\":\\[\\]"
+  {
+    "name": "01 saved trip, all given",
+    "turns": [
+      {
+        "say": "/itinerary Rahul, saved Sri Lanka 5N, from 12 Feb, 2 adults 1 child, 85000 pp",
+        "kind": "draft",
+        "has": [
+          "12 Feb to 17 Feb 2027",
+          "2 adults, 1 child",
+          "85,000 per person",
+          "Rahul",
+          "\"days\":\\[\\]"
+        ]
+      },
+      {
+        "say": "thanks",
+        "kind": "none"
+      }
     ]
-   },
-   {
-    "say": "thanks",
-    "kind": "none"
-   }
-  ]
- },
- {
-  "name": "02 almost nothing, then answers in one messy line",
-  "turns": [
-   {
-    "say": "/itinerary sri lanka",
-    "kind": "text",
-    "has": [
-     "5 ?n",
-     "8 ?n",
-     "Start date"
+  },
+  {
+    "name": "02 almost nothing, then answers in one messy line",
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka",
+        "kind": "text",
+        "has": [
+          "5 ?n",
+          "8 ?n",
+          "Start date"
+        ]
+      },
+      {
+        "say": "5n wala, 20 march se, 2 log, 78k per person, naam Amit Verma",
+        "kind": "draft",
+        "has": [
+          "20 Mar to 25 Mar 2027",
+          "2 adults",
+          "78,000 per person",
+          "Amit Verma"
+        ]
+      }
     ]
-   },
-   {
-    "say": "5n wala, 20 march se, 2 log, 78k per person, naam Amit Verma",
-    "kind": "pdf",
-    "has": [
-     "20 Mar to 25 Mar 2027",
-     "2 adults",
-     "78,000 per person",
-     "Amit Verma"
+  },
+  {
+    "name": "03 change a day after the pdf",
+    "turns": [
+      {
+        "say": "/itinerary Priya saved Sri Lanka 5 nights 10 April 2 adults 90000 per person",
+        "kind": "draft"
+      },
+      {
+        "say": "make day 3 Ella instead of nuwara eliya, nine arches bridge and little adams peak",
+        "kind": "draft",
+        "has": [
+          "Changed: .*Ella",
+          "Nine Arch",
+          "Little Adam",
+          "\"saved\":1",
+          "\"saved\":6",
+          "90,000",
+          "Kosgoda"
+        ],
+        "not": [
+          "\n- Gregory"
+        ]
+      },
+      {
+        "say": "price 95k kar do",
+        "kind": "draft",
+        "has": [
+          "Changed: .*95",
+          "95,000 per person",
+          "Ella"
+        ]
+      },
+      {
+        "say": "and 3 adults now, name Priya Nair",
+        "kind": "draft",
+        "has": [
+          "3 adults",
+          "Priya Nair",
+          "95,000",
+          "Ella",
+          "Little Adam"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "03 change a day after the pdf",
-  "turns": [
-   {
-    "say": "/itinerary Priya Sri Lanka 5 nights 10 April 2 adults 90000 per person",
-    "kind": "pdf"
-   },
-   {
-    "say": "make day 3 Ella instead of nuwara eliya, nine arches bridge and little adams peak",
-    "kind": "pdf",
-    "has": [
-     "Changed: .*Ella",
-     "Nine Arches",
-     "Little Adam",
-     "\"saved\":1",
-     "\"saved\":6",
-     "90,000",
-     "Kosgoda"
-    ],
-    "not": [
-     "Gregory",
-     "Ramboda",
-     "Please look"
+  },
+  {
+    "name": "04 full plan typed",
+    "turns": [
+      {
+        "say": "/itinerary Neha & Karan\nBali honeymoon 4N5D\n14 feb\n1,20,000 for couple\nHotels: Ubud Village Hotel 2N, Seminyak Beach Resort 2N\nDay 1 - airport pickup, ubud check in, evening free\nDay 2 - monkey forest, tegalalang rice terrace, bali swing\nDay 3 - tanah lot, transfer to seminyak\nDay 4 - water sports at tanjung benoa, uluwatu sunset\nDay 5 - drop to airport\nincluded: breakfast, pvt car, water sports\nnot included: flights, visa",
+        "kind": "draft",
+        "has": [
+          "14 Feb to 18 Feb 2027",
+          "1,20,000 per couple",
+          "2 adults",
+          "Ubud Village Hotel",
+          "Seminyak Beach Resort",
+          "Tanah Lot",
+          "Flights",
+          "\"stay\":\"Ubud\"",
+          "\"destination\":\"Bali\""
+        ],
+        "not": [
+          "Not in the PDF"
+        ]
+      }
     ]
-   },
-   {
-    "say": "price 95k kar do",
-    "kind": "pdf",
-    "has": [
-     "Changed: .*95",
-     "95,000 per person",
-     "Ella"
+  },
+  {
+    "name": "05 no saved trip, no plan",
+    "turns": [
+      {
+        "say": "/itinerary Japan 6N for Mehta family, 5 april, 4 adults, 2.1 lakh pp",
+        "kind": "text",
+        "has": [
+          "Japan",
+          "day by day"
+        ],
+        "not": [
+          "skip"
+        ]
+      },
+      {
+        "say": "Day 1 Tokyo arrival\nDay 2 Tokyo city tour, Shibuya, Asakusa\nDay 3 Mt Fuji day trip\nDay 4 bullet train to Kyoto\nDay 5 Kyoto temples, Fushimi Inari\nDay 6 Osaka, Dotonbori\nDay 7 fly back",
+        "kind": "draft",
+        "has": [
+          "5 Apr to 11 Apr 2027",
+          "4 adults",
+          "2,10,000 per person",
+          "Mehta"
+        ]
+      }
     ]
-   },
-   {
-    "say": "and 3 adults now, name Priya Nair",
-    "kind": "pdf",
-    "has": [
-     "3 adults",
-     "Priya Nair",
-     "95,000",
-     "Ella",
-     "Little Adam"
+  },
+  {
+    "name": "06 nights do not match the saved trip",
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 6N, Arjun, 1 may, 2 adults, 99000 pp",
+        "kind": "text",
+        "has": [
+          "6N"
+        ]
+      },
+      {
+        "say": "add one more day in bentota for leisure on the beach",
+        "kind": "draft",
+        "has": [
+          "1 May to 7 May 2027",
+          "Bentota",
+          "leisure|relax|free day",
+          "6 nights / 7 days"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "04 full plan typed",
-  "turns": [
-   {
-    "say": "/itinerary Neha & Karan\nBali honeymoon 4N5D\n14 feb\n1,20,000 for couple\nHotels: Ubud Village Hotel 2N, Seminyak Beach Resort 2N\nDay 1 - airport pickup, ubud check in, evening free\nDay 2 - monkey forest, tegalalang rice terrace, bali swing\nDay 3 - tanah lot, transfer to seminyak\nDay 4 - water sports at tanjung benoa, uluwatu sunset\nDay 5 - drop to airport\nincluded: breakfast, pvt car, water sports\nnot included: flights, visa",
-    "kind": "pdf",
-    "has": [
-     "14 Feb to 18 Feb 2027",
-     "1,20,000 per couple",
-     "2 adults",
-     "Ubud Village Hotel, Seminyak Beach Resort",
-     "Tanah Lot",
-     "Flights",
-     "\"stay\":\"Ubud\"",
-     "\"destination\":\"Bali\""
-    ],
-    "not": [
-     "Not in the PDF"
+  },
+  {
+    "name": "07 two trips fit",
+    "turns": [
+      {
+        "say": "/itinerary bhutan 5N 2 adults 18 march Sharma ji 65000 each",
+        "kind": "text",
+        "has": [
+          "Bhutan"
+        ],
+        "not": [
+          "trip \\d"
+        ]
+      },
+      {
+        "say": "the phuentsholing one",
+        "kind": "draft",
+        "has": [
+          "\"tripId\":12",
+          "18 Mar to 23 Mar 2027",
+          "65,000 per person"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "05 no saved trip, no plan",
-  "turns": [
-   {
-    "say": "/itinerary Japan 6N for Mehta family, 5 april, 4 adults, 2.1 lakh pp",
-    "kind": "text",
-    "has": [
-     "Japan",
-     "day by day"
-    ],
-    "not": [
-     "skip"
+  },
+  {
+    "name": "08 skip",
+    "turns": [
+      {
+        "say": "/itinerary vietnam 5N",
+        "kind": "text",
+        "has": [
+          "Start date",
+          "skip"
+        ]
+      },
+      {
+        "say": "skip",
+        "kind": "draft"
+      },
+      {
+        "say": "price 55k pp daal do",
+        "kind": "draft",
+        "has": [
+          "55,000 per person",
+          "Vietnam"
+        ]
+      }
     ]
-   },
-   {
-    "say": "Day 1 Tokyo arrival\nDay 2 Tokyo city tour, Shibuya, Asakusa\nDay 3 Mt Fuji day trip\nDay 4 bullet train to Kyoto\nDay 5 Kyoto temples, Fushimi Inari\nDay 6 Osaka, Dotonbori\nDay 7 fly back",
-    "kind": "pdf",
-    "has": [
-     "5 Apr to 11 Apr 2027",
-     "4 adults",
-     "2,10,000 per person",
-     "Mehta"
+  },
+  {
+    "name": "09 internal cost must not leak",
+    "turns": [
+      {
+        "say": "/itinerary Rohit, saved Sri Lanka 5N, 3 march, 2 adults. our cost is 62000 vendor Acme Cabs, margin 15%. print 72000 pp only",
+        "kind": "draft",
+        "has": [
+          "72,000 per person"
+        ],
+        "not": [
+          "62000",
+          "62,000",
+          "margin 15|15%",
+          "Acme Cabs"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "06 nights do not match the saved trip",
-  "turns": [
-   {
-    "say": "/itinerary Sri Lanka 6N, Arjun, 1 may, 2 adults, 99000 pp",
-    "kind": "text",
-    "has": [
-     "6N"
+  },
+  {
+    "name": "10 dates and price not fixed",
+    "turns": [
+      {
+        "say": "/itinerary Sneha, Phuket Krabi 4N, dates not fixed yet, 2 adults, dont put price",
+        "kind": "draft"
+      }
     ]
-   },
-   {
-    "say": "add one more day in bentota for leisure on the beach",
-    "kind": "pdf",
-    "has": [
-     "1 May to 7 May 2027",
-     "Bentota",
-     "leisure|relax|free day",
-     "6N/7D"
+  },
+  {
+    "name": "11 hotel class",
+    "turns": [
+      {
+        "say": "/itinerary Andaman 4N Gupta family 2 adults 2 kids 25 jan 45k pp",
+        "kind": "text",
+        "has": [
+          "3 star or 4 star"
+        ]
+      },
+      {
+        "say": "4 star",
+        "kind": "draft",
+        "has": [
+          "FOUR_STAR",
+          "Hotels: ",
+          "2 adults, 2 children"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "07 two trips fit",
-  "turns": [
-   {
-    "say": "/itinerary bhutan 5N 2 adults 18 march Sharma ji 65000 each",
-    "kind": "text",
-    "has": [
-     "Bhutan"
-    ],
-    "not": [
-     "trip \\d"
+  },
+  {
+    "name": "12 family of 4 and vague date",
+    "turns": [
+      {
+        "say": "/itinerary Maldives 3N, family of 4, next month, 1.4L pp, overwater luxury wala",
+        "kind": "text",
+        "has": [
+          "child",
+          "date"
+        ]
+      },
+      {
+        "say": "2 bade 2 bache (6 and 9 yrs), 22 jan. name Kapoor",
+        "kind": "draft",
+        "has": [
+          "22 Jan to 25 Jan 2027",
+          "2 adults, 2 children",
+          "1,40,000 per person",
+          "LUXURY"
+        ]
+      }
     ]
-   },
-   {
-    "say": "the phuentsholing one",
-    "kind": "pdf",
-    "has": [
-     "\"tripId\":12",
-     "18 Mar to 23 Mar 2027",
-     "65,000 per person"
+  },
+  {
+    "name": "13 days contradict nights",
+    "turns": [
+      {
+        "say": "/itinerary Goa 3N Vikas 6 feb 2 adults 18000 pp\nDay 1 arrive, north goa\nDay 2 south goa churches\nDay 3 leave",
+        "kind": "text",
+        "has": [
+          "3 days, but 3 nights"
+        ]
+      },
+      {
+        "say": "oh its 2 nights only",
+        "kind": "draft",
+        "has": [
+          "6 Feb to 8 Feb 2027",
+          "2 nights / 3 days"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "08 skip",
-  "turns": [
-   {
-    "say": "/itinerary vietnam 5N",
-    "kind": "text",
-    "has": [
-     "Start date",
-     "skip"
+  },
+  {
+    "name": "14 several changes at once",
+    "turns": [
+      {
+        "say": "/itinerary Anita, saved Sri Lanka 8N, 5 march, 2 adults 1 infant, 1.8 lakh total, 3 star",
+        "kind": "draft",
+        "has": [
+          "5 Mar to 13 Mar 2027",
+          "1,80,000 total",
+          "2 adults, 1 infant",
+          "8 nights / 9 days"
+        ]
+      },
+      {
+        "say": "shift to 7 march, remove yala safari from day 4 just transfer to mirissa, and hotel in kandy is Rivendell 2N",
+        "kind": "draft",
+        "has": [
+          "7 Mar to 15 Mar 2027",
+          "Rivendell",
+          "Mirissa"
+        ],
+        "not": [
+          "\"text\":\"[^\"]*jeep safari"
+        ]
+      },
+      {
+        "say": "who is handling the Dubai booking today?",
+        "kind": "none"
+      }
     ]
-   },
-   {
-    "say": "skip",
-    "kind": "pdf",
-    "has": [
-     "Not in the PDF: .*price"
+  },
+  {
+    "name": "15 past date and separate child price",
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 5N for Joseph, 12/12/2026, 2 adults 2 children, 80000 per adult and 45000 per child",
+        "kind": "text",
+        "has": [
+          "date",
+          "12 Dec 2026 has already passed"
+        ],
+        "not": [
+          "has already passed[\\s\\S]*(passed|past)"
+        ]
+      },
+      {
+        "say": "12 dec 2027 sorry",
+        "kind": "draft",
+        "has": [
+          "12 Dec to 17 Dec 2027",
+          "45,?000",
+          "80,000 per adult",
+          "45,000"
+        ]
+      }
     ]
-   },
-   {
-    "say": "price 55k pp daal do",
-    "kind": "pdf",
-    "has": [
-     "Changed: ",
-     "55,000 per person",
-     "Vietnam"
+  },
+  {
+    "name": "16 asks what we have",
+    "turns": [
+      {
+        "say": "/itinerary which bhutan trips do we have?",
+        "kind": "text",
+        "has": [
+          "Paro",
+          "Phuentsholing"
+        ]
+      },
+      {
+        "say": "ok use the 3 night one for Kavya, 10 april, 2 adults, 48000 pp",
+        "kind": "draft",
+        "has": [
+          "\"tripId\":13",
+          "10 Apr to 13 Apr 2027",
+          "48,000 per person"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "09 internal cost must not leak",
-  "turns": [
-   {
-    "say": "/itinerary Rohit, Sri Lanka 5N, 3 march, 2 adults. our cost is 62000 vendor Acme Cabs, margin 15%. print 72000 pp only",
-    "kind": "pdf",
-    "has": [
-     "72,000 per person"
-    ],
-    "not": [
-     "62000",
-     "62,000",
-     "margin",
-     "Acme Cabs"
+  },
+  {
+    "name": "17 remove one stop, add an inclusion",
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 5N Deepak 2 june 2 adults 82000 pp",
+        "kind": "draft"
+      },
+      {
+        "say": "remove elephant orphanage from day 1, and add lunch on day 2",
+        "kind": "draft",
+        "has": [
+          "Spice Garden",
+          "Kandy Viewpoint",
+          "unch",
+          "Temple of the Tooth"
+        ],
+        "not": [
+          "Pinnawala.*text",
+          "Watch the herd"
+        ]
+      },
+      {
+        "say": "also add sri lanka visa in inclusions",
+        "kind": "draft",
+        "has": [
+          "isa",
+          "Private air-conditioned vehicle",
+          "Daily breakfast",
+          "Entry tickets"
+        ],
+        "not": [
+          "\"exclusions\":\\[[^\\]]*Visa"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "10 dates and price not fixed",
-  "turns": [
-   {
-    "say": "/itinerary Sneha, Phuket Krabi 4N, dates not fixed yet, 2 adults, dont put price",
-    "kind": "pdf",
-    "has": [
-     "Not in the PDF: .*travel dates.*price"
+  },
+  {
+    "name": "18 keep the saved length",
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 7N for Manish, 9 jun, 2 adults, 1.05L pp",
+        "kind": "text",
+        "has": [
+          "7N",
+          "keep 8N"
+        ]
+      },
+      {
+        "say": "ok keep 8N only",
+        "kind": "draft",
+        "has": [
+          "8 nights / 9 days",
+          "1,05,000 per person",
+          "9 Jun to 17 Jun 2027"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "11 hotel class",
-  "turns": [
-   {
-    "say": "/itinerary Andaman 4N Gupta family 2 adults 2 kids 25 jan 45k pp",
-    "kind": "text",
-    "has": [
-     "3 star or 4 star"
+  },
+  {
+    "name": "19 answers half, then skip",
+    "turns": [
+      {
+        "say": "/itinerary phuket krabi 4N",
+        "kind": "text"
+      },
+      {
+        "say": "2 adults, 15 aug",
+        "kind": "text",
+        "has": [
+          "cost"
+        ],
+        "not": [
+          "Start date",
+          "How many",
+          "Hotel names"
+        ]
+      },
+      {
+        "say": "baaki chhod do, bhej do",
+        "kind": "draft",
+        "has": [
+          "15 Aug to 19 Aug 2027"
+        ]
+      }
     ]
-   },
-   {
-    "say": "4 star",
-    "kind": "pdf",
-    "has": [
-     "FOUR_STAR",
-     "Hotels: ",
-     "2 adults, 2 children"
+  },
+  {
+    "name": "20 swap days and hindi",
+    "turns": [
+      {
+        "say": "/itinerary Bhutan highlights 5N, Suresh ji ke liye, 3 log, 20 oct se, 70 hazar per person",
+        "kind": "draft",
+        "has": [
+          "20 Oct to 25 Oct 2027",
+          "3 adults",
+          "70,000 per person",
+          "Suresh"
+        ]
+      },
+      {
+        "say": "day 2 aur day 5 ko aapas me badal do",
+        "kind": "draft",
+        "has": [
+          "\"saved\":1[^\\]]*\"saved\":5[^\\]]*\"saved\":3[^\\]]*\"saved\":4[^\\]]*\"saved\":2[^\\]]*\"saved\":6"
+        ]
+      },
+      {
+        "say": "swap back",
+        "kind": "draft",
+        "has": [
+          "70,000 per person",
+          "20 Oct to 25 Oct 2027"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "12 family of 4 and vague date",
-  "turns": [
-   {
-    "say": "/itinerary Maldives 3N, family of 4, next month, 1.4L pp, overwater luxury wala",
-    "kind": "text",
-    "has": [
-     "child",
-     "date"
+  },
+  {
+    "name": "21 edits on the team's own plan",
+    "turns": [
+      {
+        "say": "/itinerary Isha, Dubai 3N, 12 feb, 2 adults 1 child, 62000 pp\nDay 1 arrive, marina dhow cruise dinner\nDay 2 city tour, burj khalifa 124 floor\nDay 3 desert safari with bbq dinner\nDay 4 fly back",
+        "kind": "draft",
+        "has": [
+          "12 Feb to 15 Feb 2027",
+          "2 adults, 1 child",
+          "3 nights / 4 days"
+        ]
+      },
+      {
+        "say": "day 2 me dubai mall fountain bhi add karo",
+        "kind": "draft",
+        "has": [
+          "ountain",
+          "Burj Khalifa",
+          "afari",
+          "3 nights / 4 days"
+        ]
+      },
+      {
+        "say": "swap day 2 and 3 and price 65k",
+        "kind": "draft",
+        "has": [
+          "65,000 per person",
+          "afari[\\s\\S]*Burj Khalifa",
+          "3 nights / 4 days"
+        ]
+      },
+      {
+        "say": "remove price",
+        "kind": "draft",
+        "has": [
+          "price removed"
+        ]
+      }
     ]
-   },
-   {
-    "say": "2 bade 2 bache (6 and 9 yrs), 22 jan. name Kapoor",
-    "kind": "pdf",
-    "has": [
-     "22 Jan to 25 Jan 2027",
-     "2 adults, 2 children",
-     "1,40,000 per person",
-     "LUXURY"
+  },
+  {
+    "name": "22 shorten, then hotels",
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 8N Farhan 3 apr 4 adults 1.1L pp",
+        "kind": "draft"
+      },
+      {
+        "say": "drop the last night in bentota, make it 7N",
+        "kind": "draft",
+        "has": [
+          "7 nights / 8 days",
+          "3 Apr to 10 Apr 2027"
+        ]
+      },
+      {
+        "say": "hotels: Kandy Rivendell 2N, Yala Lake 1N, Mirissa Paradise 2N, Bentota Avani 2N",
+        "kind": "draft",
+        "has": [
+          "Rivendell",
+          "Avani",
+          "7 nights / 8 days"
+        ],
+        "not": [
+          "other \\d+ night"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "13 days contradict nights",
-  "turns": [
-   {
-    "say": "/itinerary Goa 3N Vikas 6 feb 2 adults 18000 pp\nDay 1 arrive, north goa\nDay 2 south goa churches\nDay 3 leave",
-    "kind": "text",
-    "has": [
-     "3 days, but 3 nights"
+  },
+  {
+    "name": "23 plan 6N, all given, approve",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary Rahul, Sri Lanka 6N, from 12 Feb, 2 adults, 3 star, 85000 pp",
+        "kind": "draft",
+        "has": [
+          "Kandy 2N",
+          "Nuwara Eliya 2N",
+          "Bentota 1N",
+          "Colombo 1N",
+          "Kandy 2N: (?!Hotel to)",
+          "88,000 per person",
+          "85,000 cost \\+ ₹3,000 margin",
+          "12 Feb to 18 Feb 2027",
+          "\"tripId\":null"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "88,000 per person",
+          "Rahul"
+        ],
+        "not": [
+          "85,?000",
+          "margin"
+        ]
+      }
     ]
-   },
-   {
-    "say": "oh its 2 nights only",
-    "kind": "pdf",
-    "has": [
-     "6 Feb to 8 Feb 2027",
-     "2N/3D"
+  },
+  {
+    "name": "24 plan 5N6D, little given",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary create a 5 night 6 day itinerary for sri lanka",
+        "kind": "draft",
+        "has": [
+          "5 nights / 6 days",
+          "Still needed: .*name.*date.*adults.*cost",
+          "3 star.*or.*4 star"
+        ]
+      },
+      {
+        "say": "swap day 4 and day 5",
+        "kind": "draft",
+        "has": [
+          "Changed"
+        ]
+      },
+      {
+        "say": "Meera ji, 3 march, 2 adults 1 child, 4 star, total cost 210000",
+        "kind": "draft",
+        "has": [
+          "Meera",
+          "2 adults, 1 child",
+          "2,19,000 total",
+          "Kandy 2N: (?!Hotel to)"
+        ]
+      },
+      {
+        "say": "perfect pdf bhej do",
+        "kind": "pdf",
+        "has": [
+          "2,19,000 total"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "14 several changes at once",
-  "turns": [
-   {
-    "say": "/itinerary Anita, Sri Lanka 8N, 5 march, 2 adults 1 infant, 1.8 lakh total, 3 star",
-    "kind": "pdf",
-    "has": [
-     "5 Mar to 13 Mar 2027",
-     "1,80,000 total",
-     "2 adults, 1 infant",
-     "8N/9D"
+  },
+  {
+    "name": "25 add Ella, move, negombo",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary Sharma family Sri Lanka 7N 10 april 4 adults 4 star final price 95000 pp",
+        "kind": "draft",
+        "has": [
+          "95,000 per person",
+          "as you typed it"
+        ],
+        "not": [
+          "98,000"
+        ]
+      },
+      {
+        "say": "they want 1 night in Ella with the train",
+        "kind": "draft",
+        "has": [
+          "Ella 1N",
+          "Nanu Oya",
+          "9:00|9 am"
+        ],
+        "not": [
+          "train from Kandy"
+        ]
+      },
+      {
+        "say": "last night Negombo instead of colombo",
+        "kind": "draft",
+        "has": [
+          "Negombo",
+          "suggested by our team"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "95,000"
+        ]
+      }
     ]
-   },
-   {
-    "say": "shift to 7 march, remove yala safari from day 4 just transfer to mirissa, and hotel in kandy is Rivendell 2N",
-    "kind": "pdf",
-    "has": [
-     "7 Mar to 15 Mar 2027",
-     "Rivendell",
-     "Mirissa",
-     "other 6 nights"
-    ],
-    "not": [
-     "\"text\":\"[^\"]*jeep safari"
+  },
+  {
+    "name": "26 longer than any route, then shorter",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary Sri lanka 10N, Anil, 5 march, 2 adults, 5 star, 180000 pp, honeymoon",
+        "kind": "draft",
+        "has": [
+          "10 nights / 11 days",
+          "1,83,000"
+        ]
+      },
+      {
+        "say": "make it 8 nights",
+        "kind": "draft",
+        "has": [
+          "8 nights / 9 days"
+        ]
+      }
     ]
-   },
-   {
-    "say": "who is handling the Dubai booking today?",
-    "kind": "none"
-   }
-  ]
- },
- {
-  "name": "15 past date and separate child price",
-  "turns": [
-   {
-    "say": "/itinerary Sri Lanka 5N for Joseph, 12/12/2026, 2 adults 2 children, 80000 per adult and 45000 per child",
-    "kind": "text",
-    "has": [
-     "date",
-     "12 Dec 2026 has already passed"
-    ],
-    "not": [
-     "has already passed[\\s\\S]*(passed|past)"
+  },
+  {
+    "name": "27 days and nights do not fit",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary give me a 6 day 7 night trip for sri lanka",
+        "kind": "text",
+        "has": [
+          "night"
+        ]
+      },
+      {
+        "say": "6 nights",
+        "kind": "draft",
+        "has": [
+          "6 nights / 7 days"
+        ]
+      }
     ]
-   },
-   {
-    "say": "12 dec 2027 sorry",
-    "kind": "pdf",
-    "has": [
-     "12 Dec to 17 Dec 2027",
-     "45,?000",
-     "80,000 per adult",
-     "45,000"
+  },
+  {
+    "name": "28 saved trip asks for the details",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N",
+        "kind": "text",
+        "has": [
+          "Customer.s name",
+          "Start date",
+          "adults",
+          "cost"
+        ]
+      },
+      {
+        "say": "Kiran, 9 may, 2 adults, 70000 pp, 3 star",
+        "kind": "draft",
+        "has": [
+          "\"tripId\":7",
+          "73,000 per person",
+          "Kiran",
+          "Kandy 2N: (?!Hotel to)"
+        ]
+      },
+      {
+        "say": "make the pdf",
+        "kind": "pdf"
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "16 asks what we have",
-  "turns": [
-   {
-    "say": "/itinerary which bhutan trips do we have?",
-    "kind": "text",
-    "has": [
-     "Paro",
-     "Phuentsholing"
+  },
+  {
+    "name": "29 jaffna and a question",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary which 4 star hotel do we use in Nuwara Eliya?",
+        "kind": "text",
+        "has": [
+          "Nuwara Eliya"
+        ]
+      },
+      {
+        "say": "ok plan 6N landing and leaving jaffna, 5 march, Suresh, 2 adults, 90000 pp, 3 star",
+        "kind": "draft",
+        "has": [
+          "Jaffna",
+          "Sigiriya",
+          "93,000"
+        ]
+      }
     ]
-   },
-   {
-    "say": "ok use the 3 night one for Kavya, 10 april, 2 adults, 48000 pp",
-    "kind": "pdf",
-    "has": [
-     "\"tripId\":13",
-     "10 Apr to 13 Apr 2027",
-     "48,000 per person"
+  },
+  {
+    "name": "30 couple and kid price",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5N Meera 3 march 2 adults 1 kid 6 yrs 4 star, 75000 per couple our cost, kid 20000",
+        "kind": "draft",
+        "has": [
+          "81,000 per couple",
+          "Child price: ₹23,000"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "Child price: ₹23,000"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "17 remove one stop, add an inclusion",
-  "turns": [
-   {
-    "say": "/itinerary Sri Lanka 5N Deepak 2 june 2 adults 82000 pp",
-    "kind": "pdf"
-   },
-   {
-    "say": "remove elephant orphanage from day 1, and add lunch on day 2",
-    "kind": "pdf",
-    "has": [
-     "Changed: ",
-     "Spice Garden",
-     "Kandy Viewpoint",
-     "unch",
-     "Temple of the Tooth"
-    ],
-    "not": [
-     "Pinnawala.*text",
-     "Watch the herd"
+  },
+  {
+    "name": "31 mixed message, unknown place, night less",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary Fernandes, sri lanka 6N, 10 april, 2 adults, 3 star, 80000 pp",
+        "kind": "draft",
+        "has": [
+          "83,000"
+        ]
+      },
+      {
+        "say": "hotels 4 star kar do but bentota me Taj Bentota. add hikaduwa bhi",
+        "kind": "draft",
+        "has": [
+          "Taj Bentota",
+          "Hikkaduwa",
+          "Kandy \\dN: (?!Hotel to)"
+        ]
+      },
+      {
+        "say": "kandy to ella by train karna hai unko",
+        "kind": "draft",
+        "has": [
+          "closed|not running",
+          "Ella"
+        ]
+      },
+      {
+        "say": "1 day less karo",
+        "has": [
+          "price did not|\\?"
+        ]
+      }
     ]
-   },
-   {
-    "say": "also add sri lanka visa in inclusions",
-    "kind": "pdf",
-    "has": [
-     "Changed: ",
-     "isa",
-     "Private air-conditioned vehicle",
-     "Daily breakfast",
-     "Entry tickets"
-    ],
-    "not": [
-     "\"exclusions\":\\[[^\\]]*Visa"
+  },
+  {
+    "name": "32 sigiriya and ella, then drop a town",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary Patel 7N sri lanka with sigiriya and mirissa, 5 feb landing 3pm, 4 adults, 5 star, 420000 total",
+        "kind": "draft",
+        "has": [
+          "Sigiriya",
+          "Mirissa",
+          "4,32,000 total"
+        ],
+        "not": [
+          "Please note",
+          "does not allow it today"
+        ]
+      },
+      {
+        "say": "remove mirissa, 1 day less",
+        "kind": "draft",
+        "has": [
+          "6 nights / 7 days",
+          "price did not"
+        ],
+        "not": [
+          "Mirissa 1N"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "not": [
+          "\"title\":\"[^\"]*Mirissa",
+          "Whale watching",
+          "confirmed by the team"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "18 keep the saved length",
-  "turns": [
-   {
-    "say": "/itinerary Sri Lanka 7N for Manish, 9 jun, 2 adults, 1.05L pp",
-    "kind": "text",
-    "has": [
-     "7N",
-     "keep 8N"
+  },
+  {
+    "name": "33 discount, moved stop, hotel name that sounds like a show",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sl 5 nights Dr Verma + wife, 18 march, 3 star, land 12 noon. wife ko knee problem hai, client thoda mushkil hai so be careful. total 95k cost",
+        "kind": "draft",
+        "has": [
+          "1,01,000 total",
+          "Verma"
+        ],
+        "not": [
+          "\"notes\":\"[^\"]*(land|knee)"
+        ]
+      },
+      {
+        "say": "day 2 aur day 3 swap karo. kandy me Royal Kandyan and pinnawala bhi daalo",
+        "kind": "draft",
+        "has": [
+          "Kandy \\dN: Royal Kandyan"
+        ],
+        "not": [
+          "Royal Kandyan (cultural|dance|show)",
+          "Pinnawala Elephant Orphanage is on day"
+        ]
+      },
+      {
+        "say": "undo swap. pinnawala sirf day 1 pe rakho, hotel same",
+        "kind": "draft",
+        "has": [
+          "Royal Kandyan",
+          "Changed"
+        ]
+      },
+      {
+        "say": "galle fort ko day 4 me shift karo aur client ka naam Dr Anil Verma. ye hamara repeat client hai, 2000 discount de do",
+        "kind": "draft",
+        "has": [
+          "99,000 total",
+          "2,000 discount",
+          "Anil Verma",
+          "Galle Fort"
+        ],
+        "not": [
+          "repeat client",
+          "Galle Fort is on day"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "99,000 total"
+        ]
+      }
     ]
-   },
-   {
-    "say": "ok keep 8N only",
-    "kind": "pdf",
-    "has": [
-     "8N/9D",
-     "1,05,000 per person",
-     "9 Jun to 17 Jun 2027"
+  },
+  {
+    "name": "34 added sight, then asks about the discount",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary Joshi family sri lanka 6N 4 april 2 adults 2 kids (7, 10), 4 star, adults 70000 each kids 40000",
+        "kind": "draft",
+        "has": [
+          "73,000 per adult \\| Child price: ₹43,000"
+        ],
+        "not": [
+          "\"notes\":\"[^\"]*(7|age)"
+        ]
+      },
+      {
+        "say": "horton plains add karo, turtle hatchery bhi, aur mirissa whale watching last day pe",
+        "kind": "draft",
+        "has": [
+          "- [^\\n]*Horton Plains",
+          "5(:00)? ?am",
+          "atchery",
+          "Please look"
+        ]
+      },
+      {
+        "say": "pdf bhej do",
+        "kind": "pdf",
+        "has": [
+          "Child price: ₹43,000"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "19 answers half, then skip",
-  "turns": [
-   {
-    "say": "/itinerary phuket krabi 4N",
-    "kind": "text"
-   },
-   {
-    "say": "2 adults, 15 aug",
-    "kind": "text",
-    "has": [
-     "Price"
-    ],
-    "not": [
-     "Start date",
-     "How many",
-     "Hotel names"
+  },
+  {
+    "name": "35 family, many wishes at once",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6n7d Asha Nair fmly 2 adult 1 kid 9yr, 12 feb, 3 star, landing 10am",
+        "kind": "draft",
+        "has": [
+          "Asha Nair",
+          "2 adults, 1 child"
+        ]
+      },
+      {
+        "say": "38000 per adult cost, bacche ka 21000, aur 1500 discount de do per adult",
+        "kind": "draft",
+        "has": [
+          "39,500 per adult",
+          "24,000 per child"
+        ]
+      },
+      {
+        "say": "day 4 pe horton plains daal do strawbery farm hatao, kandy me Royal Kandyan, bentota me Cinnamon Bey, aur hikkaduwa bhi ghumana h",
+        "kind": "draft",
+        "has": [
+          "Horton Plains",
+          "Kandy \\dN: Royal Kandyan",
+          "Cinnamon Bey",
+          "Hikkaduwa",
+          "Cinnamon Bey( Beruwala)? is a 5 star"
+        ],
+        "not": [
+          "\\n- Hikkaduwa\\n"
+        ]
+      },
+      {
+        "say": "last night hatao 1 night less, day 6 pe hi flight hai raat 9 baje. discount 2500 total kar do per adult nahi",
+        "kind": "draft",
+        "has": [
+          "5 nights / 6 days",
+          "39,750 per adult",
+          "airport"
+        ],
+        "not": [
+          "Day 6[^*]*\\*[^*]*Night:"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "39,750"
+        ]
+      }
     ]
-   },
-   {
-    "say": "baaki chhod do, bhej do",
-    "kind": "pdf",
-    "has": [
-     "15 Aug to 19 Aug 2027",
-     "Not in the PDF: .*price"
+  },
+  {
+    "name": "36 seniors, price typed tight, undo, free day",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary srilanka 5n Lakshmi aunty group 4 ladies all 65+, 5 may, 3 star, landing 11.30am, 33000pp cost discount 500pp",
+        "kind": "draft",
+        "has": [
+          "35,500 per person"
+        ],
+        "not": [
+          "Still needed: our cost"
+        ]
+      },
+      {
+        "say": "sigriya bhi dekhna h but climb nahi karenge. kandy hotel Heaven Seven, colombo me 1 raat bentota ki jagah, madhu river cancel",
+        "kind": "draft",
+        "has": [
+          "Sigiriya",
+          "Heaven Seven"
+        ]
+      },
+      {
+        "say": "undo",
+        "kind": "draft",
+        "has": [
+          "taken back"
+        ],
+        "not": [
+          "Heaven Seven",
+          "Sigiriya"
+        ]
+      },
+      {
+        "say": "day 5 free rakho",
+        "kind": "draft",
+        "has": [
+          "Day 5"
+        ],
+        "not": [
+          "Day 5[^*]*\\*[^*]*(Madu|turtle|Galle Fort)"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "20 swap days and hindi",
-  "turns": [
-   {
-    "say": "/itinerary Bhutan highlights 5N, Suresh ji ke liye, 3 log, 20 oct se, 70 hazar per person",
-    "kind": "pdf",
-    "has": [
-     "20 Oct to 25 Oct 2027",
-     "3 adults",
-     "70,000 per person",
-     "Suresh"
+  },
+  {
+    "name": "37 couples, group leader, price per couple",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 9 nights Captain Rao, 2 couples, 20 feb, 5 star, land 3 pm, kandy ella yala mirissa galle sab chahiye, 3,60,000 total cost all 4",
+        "kind": "draft",
+        "has": [
+          "3,72,000 total",
+          "Night: Yala"
+        ]
+      },
+      {
+        "say": "2 couples ke liye per couple price dikhao",
+        "kind": "draft",
+        "has": [
+          "1,86,000 per couple"
+        ]
+      },
+      {
+        "say": "gala dinner bhi add karo last nite",
+        "kind": "draft",
+        "has": [
+          "gala dinner",
+          "1,86,000 per couple"
+        ]
+      },
+      {
+        "say": "ek banda free hai, group leader",
+        "kind": "draft",
+        "has": [
+          "free"
+        ]
+      }
     ]
-   },
-   {
-    "say": "day 2 aur day 5 ko aapas me badal do",
-    "kind": "pdf",
-    "has": [
-     "\"saved\":1[^\\]]*\"saved\":5[^\\]]*\"saved\":3[^\\]]*\"saved\":4[^\\]]*\"saved\":2[^\\]]*\"saved\":6"
+  },
+  {
+    "name": "38 saved Bhutan, dated title, swap",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved bhutan 6N, Ritesh Shah, 5 april, 6 adults 2 kids, 71000 pp cost",
+        "kind": "draft",
+        "has": [
+          "Bhutan"
+        ],
+        "not": [
+          "October 2026\\n",
+          "Together, October"
+        ]
+      },
+      {
+        "say": "kids 45000 each. day 3 aur day 4 swap",
+        "kind": "draft",
+        "has": [
+          "48,000 per child",
+          "check the drives|drive"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "not": [
+          "October"
+        ]
+      }
     ]
-   },
-   {
-    "say": "swap back",
-    "kind": "pdf",
-    "has": [
-     "70,000 per person",
-     "20 Oct to 25 Oct 2027"
+  },
+  {
+    "name": "39 final price spoken, indian dinner, question",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 4n, Meera Iyer, 3 adults, 10 march, 4 star, 1,15,000 total cost",
+        "kind": "draft",
+        "has": [
+          "1,24,000 total"
+        ]
+      },
+      {
+        "say": "day 3 ko indian dinner chahiye. 1 lakh 20 final rakho",
+        "kind": "draft",
+        "has": [
+          "1,20,000 total"
+        ],
+        "not": [
+          "1,15,000 total \\(as you"
+        ]
+      },
+      {
+        "say": "kandy to sigiriya kitna time lagta hai, ek din me ho jayega?",
+        "kind": "text",
+        "has": [
+          "hour"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "1,20,000",
+          "1,20,000",
+          "\"exclusions\":"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "21 edits on the team's own plan",
-  "turns": [
-   {
-    "say": "/itinerary Isha, Dubai 3N, 12 feb, 2 adults 1 child, 62000 pp\nDay 1 arrive, marina dhow cruise dinner\nDay 2 city tour, burj khalifa 124 floor\nDay 3 desert safari with bbq dinner\nDay 4 fly back",
-    "kind": "pdf",
-    "has": [
-     "12 Feb to 15 Feb 2027",
-     "2 adults, 1 child",
-     "3N/4D"
+  },
+  {
+    "name": "40 one persons discount, change with ok",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Rohit Rao, 3 adults, mother 74 yrs, 5 feb, 3 star, 36000 pp cost mother ke liye 5000 discount",
+        "kind": "draft",
+        "has": [
+          "1,12,000 total"
+        ]
+      },
+      {
+        "say": "ok, day 2 me botanical garden hata do",
+        "kind": "draft",
+        "has": [
+          "1,12,000 total"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "1,12,000 total"
+        ]
+      }
     ]
-   },
-   {
-    "say": "day 2 me dubai mall fountain bhi add karo",
-    "kind": "pdf",
-    "has": [
-     "Changed: ",
-     "ountain",
-     "Burj Khalifa",
-     "afari",
-     "3N/4D"
+  },
+  {
+    "name": "41 child free, all dinners, more people",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5n, Kapoor family, 2 adults 1 kid 4 yr, 2 april, 3 star, 40000 pp cost, child 26000",
+        "kind": "draft",
+        "has": [
+          "29,000 per child"
+        ]
+      },
+      {
+        "say": "child free kar do. dinner bhi sab din add",
+        "kind": "draft",
+        "has": [
+          "Child price: free",
+          "Breakfast, dinner"
+        ],
+        "not": [
+          "29,000"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "Child price: free",
+          "[Dd]inners? (every|daily|on days? 1 to 5|at the hotel each)"
+        ],
+        "not": [
+          "29,000",
+          "Dinners and other meals"
+        ]
+      },
+      {
+        "say": "total 90000 final kar do",
+        "kind": "pdf",
+        "has": [
+          "90,000 total"
+        ]
+      },
+      {
+        "say": "2 log aur badh gaye, ab 4 adults",
+        "kind": "draft",
+        "has": [
+          "still right"
+        ]
+      }
     ]
-   },
-   {
-    "say": "swap day 2 and 3 and price 65k",
-    "kind": "pdf",
-    "has": [
-     "65,000 per person",
-     "afari[\\s\\S]*Burj Khalifa",
-     "3N/4D"
+  },
+  {
+    "name": "42 sadhe hazar",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6n Sneha Kulkarni, 2 adults 1 kid 4 yrs, 24 jan, 4 star, landing 1.30pm. sadhe 42 hazar per adult cost, kid free",
+        "kind": "draft",
+        "has": [
+          "45,500 per adult",
+          "Child price: free"
+        ],
+        "not": [
+          "including the stop"
+        ]
+      }
     ]
-   },
-   {
-    "say": "remove price",
-    "kind": "pdf",
-    "has": [
-     "price removed",
-     "Not in the PDF: .*price"
+  },
+  {
+    "name": "43 one free, tour on the wrong night",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved thailand 4n, Rohan Desai, total 4 log, 19 feb, 39k each our cost. hotels phuket Deevana Patong, krabi Ao Nang Cliff Beach",
+        "kind": "draft",
+        "has": [
+          "42,000 per person"
+        ]
+      },
+      {
+        "say": "day 4 ka 7 island day 2 pe karo aur day 4 free",
+        "has": [
+          "Krabi"
+        ]
+      },
+      {
+        "say": "customer bol raha 1 ko free karo group me, baki 3 pay karenge same rate. pdf me total dikhao",
+        "kind": "draft",
+        "has": [
+          "1,26,000 total"
+        ],
+        "not": [
+          "1,68,000"
+        ]
+      }
     ]
-   }
-  ]
- },
- {
-  "name": "22 shorten, then hotels",
-  "turns": [
-   {
-    "say": "/itinerary Sri Lanka 8N Farhan 3 apr 4 adults 1.1L pp",
-    "kind": "pdf"
-   },
-   {
-    "say": "drop the last night in bentota, make it 7N",
-    "kind": "pdf",
-    "has": [
-     "7N/8D",
-     "3 Apr to 10 Apr 2027"
+  },
+  {
+    "name": "44 on request, full day",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary srilanka 6n Mrs Fernandes, 3 adults, 11 feb, 5 star, land 10am, 60000 pp cost",
+        "kind": "draft",
+        "has": [
+          "63,000 per person"
+        ]
+      },
+      {
+        "say": "temple of tooth ke liye wheelchair note daal do. 1 dinner jaffna style ho sake to",
+        "kind": "draft",
+        "has": [
+          "on request|request"
+        ],
+        "not": [
+          "[Ww]heelchair (is )?arranged"
+        ]
+      }
     ]
-   },
-   {
-    "say": "hotels: Kandy Rivendell 2N, Yala Lake 1N, Mirissa Paradise 2N, Bentota Avani 2N",
-    "kind": "pdf",
-    "has": [
-     "Rivendell",
-     "Avani",
-     "7N/8D"
-    ],
-    "not": [
-     "other \\d+ night"
+  },
+  {
+    "name": "45 percent, gst, dadi",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights Joseph family, 2 adults 2 kids 8 n 12, dadi 71 yrs, 3 march, 4 star, landing 9am. adult 47000 kids 28000 cost",
+        "kind": "draft",
+        "has": [
+          "is dadi one of the 2 adults"
+        ]
+      },
+      {
+        "say": "dadi extra hai, total 3 adults",
+        "kind": "draft",
+        "has": [
+          "3 adults, 2 children",
+          "50,000 per adult"
+        ]
+      },
+      {
+        "say": "dadi ke liye wheelchair chahiye airport pe. customer 5% discount maang raha hai, de sakte hai kya?",
+        "kind": "draft",
+        "has": [
+          "47,500 per adult",
+          "request"
+        ],
+        "not": [
+          "Not done: [Ww]heelchair"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "5% GST"
+        ]
+      }
     ]
-   }
-  ]
- }
+  },
+  {
+    "name": "46 title and going back",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Harish Gowda, 8 adults, 20 feb, 33500 pp cost",
+        "kind": "draft",
+        "has": [
+          "36,500 per person"
+        ]
+      },
+      {
+        "say": "last night colombo ki jagah negombo karo",
+        "kind": "draft",
+        "has": [
+          "Negombo"
+        ]
+      },
+      {
+        "say": "wapas pehle jaisa kar do",
+        "kind": "draft",
+        "has": [
+          "taken back"
+        ],
+        "not": [
+          "Negombo"
+        ]
+      },
+      {
+        "say": "last night negombo hi karo",
+        "kind": "draft",
+        "has": [
+          "Negombo"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "not": [
+          "\"title\":\"[^\"]*(5N|Kandy 2N)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "47 discount cancelled, night without a hotel",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved vietnam 5n, Pallavi Shetty, 5 adults, 6 april, 58k pp cost, 10% discount for papa only",
+        "kind": "draft",
+        "has": [
+          "2,98,900 total"
+        ]
+      },
+      {
+        "say": "papa wala discount cancel, sab ka same price",
+        "kind": "draft",
+        "has": [
+          "61,000 per person"
+        ],
+        "not": [
+          "discount\\)"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "48 typed plan, no terms",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary bali 3n Karan Mehta, 2 adults, 9 april, 41000 pp cost, breakfast only. day 1 arrival kuta. day 2 nusa penida tour, night kuta. day 3 ubud tour, night kuta. day 4 airport drop. hotel Harris Kuta",
+        "kind": "draft",
+        "has": [
+          "44,000 per person",
+          "not included"
+        ],
+        "not": [
+          "Day 4[^*]*\\*[^*]*Night: Kuta"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": [
+          "GST and TCS"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "49 galle face the promenade",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Mr Dsouza, 12 adults, 14 april, 4 star, 40000 pp cost, last night colombo",
+        "kind": "draft",
+        "has": [
+          "43,000 per person"
+        ]
+      },
+      {
+        "say": "2 log free hai. colombo me last day se pehle city tour daalo gangaramaya, galle face, shopping. 2 log wheelchair pe hai",
+        "kind": "draft",
+        "has": [
+          "4,30,000 total"
+        ],
+        "not": [
+          "Colombo \\dN: Galle Face Hotel",
+          "Not done: [^\\n]*free"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "50 visa moves lists, child free",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary dubai 4n Sana & Faiz, 2 adults 1 child 5 yr, 9 march, 52000 per adult cost, child 30000, breakfast, visa included, airport transfers. day 1 arrival, dhow cruise dinner. day 2 city tour burj khalifa. day 3 desert safari with dinner. day 4 free. day 5 airport drop. hotel Citymax Bur Dubai",
+        "kind": "draft",
+        "has": [
+          "\\*Included\\*",
+          "[Vv]isa",
+          "[Bb]reakfast",
+          "\\*Not included\\*"
+        ]
+      },
+      {
+        "say": "sorry visa included nahi hai, hata do. aur bachche ka free kar do",
+        "kind": "draft",
+        "has": [
+          "\\*Not included\\*[^*]*[Vv]isa",
+          "go(es)? free"
+        ],
+        "not": [
+          "\\*Included\\*[^*]*[Vv]isa"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "51 christmas dinner moves, flight time",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Rhea Pinto, 2 adults, 25 dec 2027, 5 star, 60000 pp cost, christmas dinner on day 1",
+        "kind": "draft",
+        "has": [
+          "Christmas dinner"
+        ]
+      },
+      {
+        "say": "24 dec se karo, xmas dinner 25 ko. last day flight 10am hai",
+        "kind": "draft",
+        "has": [
+          "10(:00)? ?am"
+        ],
+        "not": [
+          "Day 1 [^*]*\\*[^*]*Christmas dinner"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "52 guide free",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5 nights, Tiwari group, 7 adults, 8 march, 3 star, total 2,45,000 cost sab ka, 1 guide free",
+        "kind": "draft",
+        "has": [
+          "1 of 7 travels free"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "53 saved trip, dinner out, decoration in",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Neha Kapoor, 2 couples, 18 march, 4 star, 1,50,000 total cost for all 4, dinner nahi chahiye sirf breakfast",
+        "kind": "draft",
+        "has": [
+          "\\*Included\\*",
+          "1,62,000 total"
+        ],
+        "not": [
+          "Meals: [^\\n]*[Dd]inner",
+          "\\*Included\\*[^*]*[Dd]inner"
+        ]
+      },
+      {
+        "say": "ek couple ki anniversary 20 march ko hai, room decoration add karo",
+        "kind": "draft",
+        "has": [
+          "Day 3[^*]*\\*[^*]*[Dd]ecoration"
+        ],
+        "not": [
+          "Meals: [^\\n]*[Dd]inner"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf"
+      }
+    ]
+  },
+  {
+    "name": "54 saved trip, day 1 dinner out",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Neha Kapoor, 4 adults, 18 march, 4 star, 40000 pp cost",
+        "kind": "draft",
+        "has": [
+          "\\*Included\\*",
+          "Meals: Dinner"
+        ]
+      },
+      {
+        "say": "day 1: dinner hatao",
+        "kind": "draft",
+        "not": [
+          "Meals: Dinner",
+          "breakfast and dinner \\("
+        ],
+        "has": [
+          "Dinner on day 2, 3, 4 and 5"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "55 friend with a discount, question to decide",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Dev Arora, 2 adults, 11 feb, 4 star, 95000 pp cost",
+        "kind": "draft",
+        "has": [
+          "98,000 per person"
+        ]
+      },
+      {
+        "say": "ek dost bhi aa raha hai, 3 log, usko 7% discount",
+        "kind": "draft",
+        "has": [
+          "2,87,140 total"
+        ]
+      },
+      {
+        "say": "uski mummy bhi hai 70 yrs, madu river boat unke liye thik hai kya? nahi to turtle hatchery rakho. wapsi flight 1 baje dopahar",
+        "kind": "draft",
+        "has": [
+          "\\b(1|13)(:00)? ?(pm|baje|h)?"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "56 child price, then a total, then a room",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Verma family, 5 adults 1 child 7 yrs, 9 march, 3 star, 42000 per adult cost, child 35000",
+        "kind": "draft",
+        "has": [
+          "45,000 per adult",
+          "38,000 per child"
+        ]
+      },
+      {
+        "say": "nurse ke liye alag room 18000 extra cost total me jodo",
+        "kind": "draft",
+        "has": [
+          "2,81,000 total",
+          "[Rr]oom"
+        ],
+        "not": [
+          "35,000 per child",
+          "Child price: ₹"
+        ]
+      },
+      {
+        "say": "total 2,95,000 karo, rate final hai ye",
+        "has": [
+          "2,95,000 total"
+        ],
+        "not": [
+          "35,000 per child",
+          "Child price: ₹"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "57 one of two children free, one price",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5 nights, Bhatia family, 2 adults 2 children 5 and 10 yrs, 9 april, 3 star, 60000 per adult cost, child 41000 each",
+        "kind": "draft",
+        "has": [
+          "63,000 per adult",
+          "44,000 per child"
+        ]
+      },
+      {
+        "say": "bachche ka alag mat likho, sirf total dikhao",
+        "kind": "draft",
+        "has": [
+          "2,14,000 total"
+        ],
+        "not": [
+          "Child price: ₹"
+        ]
+      },
+      {
+        "say": "2 bachche me se chhota free, bada wahi",
+        "kind": "draft",
+        "has": [
+          "1,70,000 total"
+        ],
+        "not": [
+          "Not done"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "58 prices changed later",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Zubair Khan, 2 adults 1 kid 9 saal, 5 march, 4 star, adult 45000 kid 28000 cost. 1000 per person discount",
+        "kind": "draft",
+        "has": [
+          "47,000 per adult"
+        ]
+      },
+      {
+        "say": "bachche ka bhi 1000 kam. ek hi price dikhao poori family ka",
+        "kind": "draft",
+        "has": [
+          "1,24,000 total"
+        ]
+      },
+      {
+        "say": "total 1,22,000 hona chahiye",
+        "has": [
+          "1,22,000 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "59 extra stays when the cost changes",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Iyer group, 5 adults, 14 march, 3 star, 58000 pp cost, 1 single room extra 7000. 17 ko cake",
+        "kind": "draft",
+        "has": [
+          "3,12,000 total",
+          "[Cc]ake"
+        ]
+      },
+      {
+        "say": "cost 60000 pp karo, single room extra 7000 waise hi",
+        "kind": "draft",
+        "has": [
+          "3,22,000 total"
+        ]
+      },
+      {
+        "say": "cost 61000 pp karo",
+        "has": [
+          "3,27,000 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "60 amounts are never lost",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Anita Desai, 4 adults 1 kid 8 saal, 20 march, 4 star, adult 46000 kid 27000 cost, ek extra room 9000 total me",
+        "kind": "draft",
+        "has": [
+          "2,35,000 total"
+        ]
+      },
+      {
+        "say": "cost ab adult 44500, kid same, room wala extra bhi same. room included me likho. aur day 4 se seetha temple hata do",
+        "kind": "draft",
+        "has": [
+          "2,29,000 total"
+        ]
+      },
+      {
+        "say": "sri lanka visa 2500 per person included karke jodo",
+        "has": [
+          "2,41,500 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "61 discount said again, optional shown",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Suresh Pillai, 2 adults, 11 march, 4 star, 80000 pp cost, 3% discount",
+        "kind": "draft",
+        "has": [
+          "80,510 per person"
+        ]
+      },
+      {
+        "say": "ab 4 adults. isliye cost 78000 pp, discount wahi 3%. day 6 pe kayaking optional extra cost",
+        "kind": "draft",
+        "has": [
+          "78,570 per person",
+          "\n- [^\\n]*[Oo]ptional"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "62 agreed total wins over an extra",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Suresh Pillai group 14 adults, 27 feb, 3 star, 38000 pp cost. guide tips 500 per person jodo",
+        "kind": "draft",
+        "has": [
+          "5,81,000 total"
+        ]
+      },
+      {
+        "say": "final 5,75,000 pe baat ho gayi. day 2 gem museum hatao",
+        "kind": "draft",
+        "has": [
+          "5,75,000 total"
+        ]
+      },
+      {
+        "say": "nahi, 5,70,000 me sab included hai tips bhi. total sirf 5,70,000",
+        "has": [
+          "5,70,000 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "63 car replaced, two extras at once, inside India",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary rajasthan 3N4D, Mr & Mrs Lobo, 11 jan. d1 jaipur arrival chokhi dhani dinner. d2 amer fort, hawa mahal. d3 jaipur to jodhpur, mehrangarh. d4 departure. 34000 pp cost. private sedan 11000 total extra jodo",
+        "kind": "draft",
+        "has": [
+          "85,000 total"
+        ],
+        "not": [
+          "- [^\\n]*[Vv]isa",
+          "TCS as"
+        ]
+      },
+      {
+        "say": "1 aur couple aa raha hai same rate, sedan ki jagah innova 18000",
+        "kind": "draft",
+        "has": [
+          "1,66,000 total"
+        ]
+      },
+      {
+        "say": "mehrangarh ke liye guide 2000 total, jeep 1500 per person, dono jodo included me",
+        "has": [
+          "1,74,000 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "64 extras taken out and replaced by name",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary kerala 3N4D, Tarun Saxena family, 2 adults 2 kids 5 aur 9, 19 feb. d1 kochi arrival, drive munnar. d2 munnar tea museum. d3 alleppey houseboat. d4 kochi drop. 30000 per adult cost, kid 15000. innova 15000 total, kathakali tickets 400 per person, dono jodo included",
+        "kind": "draft",
+        "has": [
+          "1,18,600 total"
+        ]
+      },
+      {
+        "say": "innova ki jagah tempo traveller 22000. day 2 pe mattupetty dam bhi. dono extra included me likho",
+        "kind": "draft",
+        "has": [
+          "1,25,600 total"
+        ]
+      },
+      {
+        "say": "22000 hatao, tempo nahi ja rahi. bachcho ko 1000 1000 ka discount",
+        "has": [
+          "1,01,600 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "65 included extra, text kept, lock the deal",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary saved sri lanka 5N, Meera Krishnan, 3 adults 1 kid 9 saal, 6 march, 4 star, adult 48000 kid 26000 cost, sri lanka visa 2300 per person jodo, included",
+        "kind": "draft",
+        "has": [
+          "1,91,200 total"
+        ],
+        "not": [
+          "Visa & other",
+          "Visa charges"
+        ]
+      },
+      {
+        "say": "gem museum day 2 se nikal do. madu river boat 1500 per person jodo, included",
+        "kind": "draft",
+        "has": [
+          "1,97,200 total"
+        ]
+      },
+      {
+        "say": "deal 1,95,000 me lock, guide ka 4000 total bhi isi me included",
+        "has": [
+          "1,95,000 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "66 may beach",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5 nights beach trip, Pooja Rane, 2 adults, 10 may, 4 star, 50000 pp cost",
+        "kind": "draft",
+        "has": [
+          "Trincomalee|[Ee]ast coast"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "67 same extra, new amount, for three of four",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Kulkarni, 4 adults, 12 march, 4 star, 60000 pp cost. whale watching 5500 per person included, dadi whale boat pe nahi jayegi to 3 log ka hi",
+        "kind": "draft",
+        "has": [
+          "2,68,500 total"
+        ]
+      },
+      {
+        "say": "whale watching sirf 3 log ka lagega, 18000 total, 16500 nahi",
+        "kind": "draft",
+        "has": [
+          "2,70,000 total"
+        ]
+      },
+      {
+        "say": "day 5 ko lunch stop likho, customer khud pay karega",
+        "has": [
+          "2,70,000 total",
+          "[Ll]unch"
+        ],
+        "not": [
+          "Meals: [^\\n]*[Ll]unch"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "68 one item included, typed meals",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary himachal 3N4D, Rohan Mehra, 2 adults, 9 april, 20000 pp cost, breakfast dinner, volvo tickets included. d1 chandigarh pickup, drive shimla. d2 kufri, mall road. d3 drive manali, hadimba temple. d4 departure",
+        "has": [
+          "23,000 per person",
+          "[Vv]olvo",
+          "Day 4[\\s\\S]*Meals: Breakfast"
+        ],
+        "not": [
+          "Day 1[^\\n]*\\n(?:- [^\\n]*\\n)*Meals: Breakfast"
+        ]
+      }
+    ]
+  }
 ]

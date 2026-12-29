@@ -12,6 +12,8 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 const ANTHROPIC_VERSION = '2023-06-01'
 
 interface AnthropicResponse {
+  stop_reason?: string
+  stop_details?: { category?: string | null } | null
   content?: { type?: string; text?: string }[]
   usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
 }
@@ -115,6 +117,13 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
   }
 
   const data = (await res.json().catch(() => null)) as AnthropicResponse | null
+  // Both arrive as HTTP 200 with text that ends half way: never pass that on as a reply.
+  if (data?.stop_reason === 'refusal') {
+    throw new AiError(`Anthropic declined to answer (${data.stop_details?.category ?? 'no category'}).`, { code: 'refusal' })
+  }
+  if (data?.stop_reason === 'max_tokens') {
+    throw new AiError('The answer was longer than the limit and was cut off.', { code: 'cut_off' })
+  }
   const text = data?.content
     ?.filter((b) => b.type === 'text' && typeof b.text === 'string')
     .map((b) => b.text)

@@ -107,6 +107,7 @@ vi.mock('./admin-client', () => ({
   }),
 }))
 
+import { confirmBeforeLink, tripYearLine, withFutureStart, type PayLinkRequest } from './payment-link'
 import { dispatchInboundToAiReply } from './auto-reply'
 import { __resetRateLimitForTests } from '@/lib/rate-limit'
 
@@ -410,9 +411,10 @@ describe('handoff with a holding line', () => {
   })
 
   it('sends the payment link from a [[PAYLINK]] marker and keeps the bot on', async () => {
+    h.buildConversationContext.mockResolvedValue([{ role: 'assistant', content: '*Sri Lanka, 8 Nights / 9 Days*' }, { role: 'user', content: 'book it' }])
     h.requestPayLink.mockResolvedValue({ bookingCode: 'WR-1', amountInr: 45000, totalInr: 180000, url: 'https://s/pay/t', reused: false })
     h.generateReply.mockResolvedValue({
-      text: 'Wonderful, sharing your payment link. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D","total":180000}]]',
+      text: 'Wonderful, sharing your payment link. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2099-12-25","nights":8,"adults":2,"children":0,"infants":1,"style":"comfort","title":"Sri Lanka 8N/9D","total":180000}]]',
       handoff: false,
     })
     await dispatchInboundToAiReply(ARGS)
@@ -425,10 +427,60 @@ describe('handoff with a holding line', () => {
     expect(h.state.updatePayload).not.toHaveProperty('ai_autoreply_disabled')
   })
 
+  it('asks first when the link is for a length the chat never mentioned', async () => {
+    h.buildConversationContext.mockResolvedValue([{ role: 'assistant', content: '*Sri Lanka, 6 Nights / 7 Days*' }, { role: 'user', content: 'yes better, book it' }])
+    h.generateReply.mockResolvedValue({
+      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2027-05-24","nights":7,"adults":2,"children":0,"infants":0,"style":"comfort","title":"Sri Lanka 7N/8D","total":150000}]]',
+      handoff: false,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.requestPayLink).not.toHaveBeenCalled()
+    expect(h.engineSendText.mock.calls[0][0].text).toContain('7 nights / 8 days, starting 24 May 2027')
+  })
+
+  it('moves a start date that has passed to the next year and asks', () => {
+    const r = withFutureStart({ start: '2026-12-25' } as PayLinkRequest, new Date('2026-12-29T10:00:00Z'))
+    expect(r.start).toBe('2027-12-25')
+    expect(withFutureStart({ start: '2025-12-30' } as PayLinkRequest, new Date('2026-12-29T10:00:00Z')).start).toBe('2026-12-30')
+    expect(tripYearLine(new Date('2026-12-29T10:00:00Z'))).toContain('after 29 December means 2026, every other day and month means 2027')
+  })
+
+  it('warns about visa and refund before a link for a trip days away, once', () => {
+    const now = new Date('2026-12-29T10:00:00Z')
+    const r = { start: '2027-01-02', nights: 5, adults: 2, total: 1000, plan: '' } as PayLinkRequest
+    const chat = [{ role: 'assistant', content: '5 Nights / 6 Days' }, { role: 'user', content: 'visa late then refund?' }]
+    const first = confirmBeforeLink(r, chat, now)
+    expect(first).toContain('starts in 4 days')
+    expect(confirmBeforeLink(r, [...chat, { role: 'assistant', content: first! }, { role: 'user', content: 'yes' }], now)).toBeNull()
+    expect(confirmBeforeLink({ ...r, start: '2027-03-02' }, chat, now)).toBeNull()
+  })
+
+  it('hands off instead of charging the shared-room price for an odd number of adults', async () => {
+    h.generateReply.mockResolvedValue({
+      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2099-12-25","nights":8,"adults":3,"children":0,"infants":0,"style":"comfort","title":"Sri Lanka 8N/9D","total":1}]]',
+      handoff: false,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.requestPayLink).not.toHaveBeenCalled()
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+  })
+
+  it('hands off, and does not go silent, when the hotels are for fewer nights than are paid for', async () => {
+    h.generateReply.mockResolvedValue({
+      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2099-12-25","nights":6,"adults":2,"children":0,"infants":0,"style":"comfort","title":"Sri Lanka 6N/7D","total":1,"plan":"Sigiriya 1N, Trincomalee 2N, Kandy 1N, Negombo 1N"}]]',
+      handoff: false,
+    })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.requestPayLink).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalled()
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+  })
+
   it('hands off with a holding line when the site cannot make the link', async () => {
+    h.buildConversationContext.mockResolvedValue([{ role: 'assistant', content: '*Sri Lanka, 8 Nights / 9 Days*' }, { role: 'user', content: 'book it' }])
     h.requestPayLink.mockRejectedValue(new Error('payment link request failed: 500'))
     h.generateReply.mockResolvedValue({
-      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2026-12-25","nights":8,"adults":2,"children":0,"infants":0,"style":"classic","title":"Sri Lanka 8N/9D","total":180000}]]',
+      text: 'Sharing the link now. [[PAYLINK {"name":"Yogesh K","email":"y@e.com","start":"2099-12-25","nights":8,"adults":2,"children":0,"infants":0,"style":"classic","title":"Sri Lanka 8N/9D","total":180000}]]',
       handoff: false,
     })
     await dispatchInboundToAiReply(ARGS)

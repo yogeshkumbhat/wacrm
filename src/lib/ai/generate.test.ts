@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { generateReply, parseGeneration } from './generate'
 import { AiError, type AiConfig } from './types'
+import { HANDOFF_SENTINEL } from './defaults'
 
 function config(overrides: Partial<AiConfig> = {}): AiConfig {
   return {
@@ -67,6 +68,27 @@ describe('parseGeneration', () => {
       handoff: false,
       usage,
     })
+  })
+})
+
+describe('generateReply: a safari on the wrong day', () => {
+  const plan = (day: number) => `Kandy 2N · Yala 1N · Mirissa 2N\nDay 1-2: Kandy\nDay 3: Drive to Yala\nDay 4: Mirissa\nDay ${day}: Dawn Yala safari\nDay 5-6: Mirissa`
+  const answer = (content: string) =>
+    okResponse({ choices: [{ message: { content } }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } })
+
+  it('asks once more, with the right day, and counts both calls', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(answer(plan(3))).mockResolvedValueOnce(answer(plan(4)))
+    const res = await generateReply({ config: config(), systemPrompt: 'sys', messages: [{ role: 'user', content: 'plan' }] })
+    expect(res.text).toContain('Day 4: Dawn')
+    expect(res.usage?.totalTokens).toBe(30)
+    expect(String(vi.mocked(fetch).mock.calls[1][1]?.body)).toContain('safari is on Day 4')
+  })
+  it('sends the first answer when the second call fails, and calls once when the day is right', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(answer(plan(3))).mockResolvedValueOnce(errResponse(500, {}))
+    expect((await generateReply({ config: config(), systemPrompt: 'sys', messages: [] })).text).toContain('Day 3: Dawn')
+    vi.mocked(fetch).mockClear().mockResolvedValueOnce(answer(plan(4)))
+    await generateReply({ config: config(), systemPrompt: 'sys', messages: [] })
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -290,5 +312,12 @@ describe('reply tuning', () => {
     })
     expect(anthropicReplyTuning('claude-haiku-5-5')).toEqual({})
     expect(anthropicReplyTuning('claude-sonnet-5')).toEqual({})
+  })
+})
+
+describe('the handoff marker', () => {
+  it('counts when used, not when the model says it is not needed', () => {
+    expect(parseGeneration(`Dates?\n\n${HANDOFF_SENTINEL} is not needed here.`)).toMatchObject({ text: 'Dates?', handoff: false })
+    expect(parseGeneration(`Our team will call.\n${HANDOFF_SENTINEL}`)).toMatchObject({ text: 'Our team will call.', handoff: true })
   })
 })

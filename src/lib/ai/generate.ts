@@ -1,4 +1,5 @@
-import { humanizeReply } from './plain-text'
+import { humanizeReply, onlyTheReply } from './plain-text'
+import { dropLinkWarning, dropRepeatedKandyOffer, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
 import { IGNORE_SENTINEL } from './auto-message'
 import {
   AiError,
@@ -29,9 +30,21 @@ export interface GenerateArgs {
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
   const { config, systemPrompt, messages } = args
   try {
-    const result = await callProvider(config.provider, config.model, config.apiKey, systemPrompt, messages)
-    return { ...parseGeneration(result.text, result.usage), provider: config.provider, model: config.model }
+    const ask = (prompt: string) => callProvider(config.provider, config.model, config.apiKey, prompt, messages)
+    let result = await ask(systemPrompt)
+    const fault = [passedStartFault(result.text), nightsSumFault(result.text), planDaysFault(result.text), templeFault(result.text)].filter(Boolean).join('\n')
+    if (fault) {
+      // Written once more with what was wrong named. If that fails, the first answer still goes out.
+      const again = await ask(`${systemPrompt}\n\nTHE DAYS OF THIS PLAN\nKeep the number of nights the customer asked for, and give every day line its right place.\n${fault}\nSay nothing about this check.`).catch(() => null)
+      if (again) result = { text: again.text, usage: addUsage(result.usage, again.usage) }
+    }
+    return { ...parseGeneration(dropLinkWarning(dropRepeatedKandyOffer(result.text, messages), messages), result.usage), provider: config.provider, model: config.model }
   } catch (err) {
+    // A declined request is not an outage: a person answers, not another model.
+    if (err instanceof AiError && err.code === 'refusal') {
+      console.warn(`[ai] ${config.provider}/${config.model}: ${err.message} Handing over to a person.`)
+      return { text: '', handoff: true, usage: null, provider: config.provider, model: config.model }
+    }
     const fb = config.fallback
     // Only a provider failure falls back; a config mistake on our side
     // (unsupported provider) would fail the same way twice.
@@ -43,6 +56,15 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
     return { ...parseGeneration(result.text, result.usage), provider: fb.provider, model: fb.model }
   }
 }
+
+const addUsage = (a: AiUsage | null, b: AiUsage | null): AiUsage | null =>
+  a && b
+    ? {
+        promptTokens: a.promptTokens + b.promptTokens,
+        completionTokens: a.completionTokens + b.completionTokens,
+        totalTokens: a.totalTokens + b.totalTokens,
+      }
+    : (a ?? b)
 
 /**
  * The model's text exactly as written, for structured jobs (JSON) where
@@ -61,7 +83,7 @@ export async function generateRaw(
   try {
     return await call(config)
   } catch (err) {
-    if (!config.fallback || !(err instanceof AiError) || err.code === 'unsupported_provider') throw err
+    if (!config.fallback || !(err instanceof AiError) || err.code === 'unsupported_provider' || err.code === 'refusal') throw err
     return call(config.fallback)
   }
 }
@@ -113,8 +135,10 @@ export function parseGeneration(
   raw: string,
   usage: AiUsage | null = null,
 ): GenerateResult {
+  // "[[HANDOFF]] is not needed here." is the model talking about the marker, not using it.
+  raw = raw.split('\n').filter((l) => !(l.includes(HANDOFF_SENTINEL) && /^[\s.,:]*(is |was )?not (needed|required|necessary)\b/i.test(l.split(HANDOFF_SENTINEL)[1]))).join('\n')
   const ignore = raw.includes(IGNORE_SENTINEL)
   const handoff = !ignore && raw.includes(HANDOFF_SENTINEL)
-  const text = ignore ? '' : humanizeReply(raw.split(HANDOFF_SENTINEL).join('').trim())
+  const text = ignore ? '' : humanizeReply(onlyTheReply(raw.split(HANDOFF_SENTINEL).join('').trim()))
   return ignore ? { text, handoff, ignore, usage } : { text, handoff, usage }
 }

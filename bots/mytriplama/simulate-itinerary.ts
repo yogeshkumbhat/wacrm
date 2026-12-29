@@ -4,6 +4,7 @@
  *
  *   bash bots/mytriplama/simulate-itinerary-on-box.sh [name-filter]
  *
+ * Our knowledge base is private (this repository is not): SIM_KB is its path, SIM_MARGIN the margin.
  * 🔴 Each team turn is one to three paid calls on the live AI key. The total is printed at the end.
  */
 import { readFileSync } from 'fs'
@@ -12,12 +13,13 @@ import { askModel, itineraryTurn, doneText, PDF_SENT, type SiteTrip, type Thread
 import { decrypt } from '../../src/lib/whatsapp/encryption'
 import type { AiConfig } from '../../src/lib/ai/types'
 
-interface Turn { say: string; kind?: 'pdf' | 'text' | 'none'; has?: string[]; not?: string[] }
-const cases = JSON.parse(readFileSync(join(__dirname, 'itinerary-cases.json'), 'utf8')) as { name: string; turns: Turn[] }[]
+interface Turn { say: string; kind?: 'pdf' | 'draft' | 'text' | 'none'; has?: string[]; not?: string[] }
+const cases = JSON.parse(readFileSync(join(__dirname, 'itinerary-cases.json'), 'utf8')) as { name: string; margin?: number; turns: Turn[] }[]
 const filter = (process.argv[2] ?? '').toLowerCase()
 const url = process.env.SIM_SITE!
 const headers = { Authorization: `Bearer ${process.env.SIM_SECRET}`, 'Content-Type': 'application/json' }
 const model = process.env.SIM_MODEL || 'claude-haiku-5-5'
+const knowledge = process.env.SIM_KB ? [{ place: 'Sri Lanka', text: readFileSync(process.env.SIM_KB, 'utf8') }] : []
 const config = { provider: 'anthropic', model, apiKey: decrypt(process.env.SIM_ENCRYPTED_KEY!) } as AiConfig
 
 async function main() {
@@ -38,9 +40,12 @@ async function main() {
           const raw = await ask(sys, chat)
           // The edit reply explains most misses: shown under a failed turn.
           if (sys.startsWith('You edit')) edits.push(raw.replace(/\s+/g, ' ').slice(0, 1500))
+          if (sys.startsWith('You plan')) edits.push(`plan of ${raw.length} characters, ends ${JSON.stringify(raw.slice(-160))}`)
           return raw
         },
         trips: async () => trips,
+        knowledge: async () => knowledge,
+        margin: c.margin ?? 0,
         make: async (b) => {
           body = b
           const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(b) })
@@ -49,7 +54,8 @@ async function main() {
           return j
         },
       }).catch((e) => ({ kind: 'error' as const, text: String(e) }))
-      const reply = r.kind === 'pdf' ? doneText(r.result, r.changed) : 'text' in r ? r.text : ''
+      const reply = r.kind === 'pdf' ? doneText(r.result, r.changed, r.childPrice, r.look) : r.kind === 'draft' ? `${r.text}\n\n[to TEAM only]\n${r.note}` : 'text' in r ? r.text : ''
+      if (r.kind === 'draft') body = r.sent
       const all = `${reply}\n${JSON.stringify(body)}`
       const bad = [
         ...(t.kind && t.kind !== r.kind ? [`wanted ${t.kind}, got ${r.kind}`] : []),
@@ -61,8 +67,9 @@ async function main() {
       if (bad.length) failed++
       out.push(`TEAM: ${t.say}`, `BOT (${r.kind}, ${((Date.now() - at) / 1000).toFixed(1)}s): ${reply}`)
       if (r.kind === 'pdf') { out.push(`  pdf ${r.result.url}`, `  sent ${JSON.stringify(body)}`); thread.push({ who: 'bot', text: PDF_SENT, sent: r.sent }) }
-      if (reply) thread.push({ who: 'bot', text: reply })
-      out.push(bad.length ? `  ✗ ${bad.join('; ')}` : '  ✓', ...(bad.length ? edits.map((e) => `  edit reply: ${e}`) : []))
+      if (r.kind === 'draft') thread.push({ who: 'bot', text: r.text, sent: r.sent }, { who: 'bot', text: r.note })
+      else if (reply) thread.push({ who: 'bot', text: reply })
+      out.push(bad.length ? `  ✗ ${bad.join('; ')}` : '  ✓', ...(bad.length || Date.now() - at > 45_000 ? edits.map((e) => `  edit reply: ${e}`) : []))
     }
     return out.join('\n')
   }
