@@ -135,6 +135,8 @@ export function confirmTripText(r: PayLinkRequest, daysLeft?: number): string {
 }
 
 /** What to ask instead of sending the link, when the length or the year is new to the customer. */
+const FLIGHT_QUESTION = /what time is your flight home\?/i
+
 /** What only a person can price or sort out: no link is made. */
 export function needsPerson(r: PayLinkRequest): string | null {
   // Prices are per person in a shared room: one or three adults need a price from a person.
@@ -160,6 +162,13 @@ export function confirmBeforeLink(r: PayLinkRequest, chat: { role: string; conte
   // They said yes to the last plan they saw: another route in the link is shown and asked first.
   const seen = chat.filter((m) => m.role === 'assistant').map((m) => routeIn(m.content)).filter((x) => x.length).pop()
   const same = !route.length || !seen || routeText(route).toLowerCase() === routeText(seen).toLowerCase()
+  // The last night away from the airport works only for a late flight, and they never said when they fly.
+  const last = route[route.length - 1]
+  const flightTold = chat.some((m) => (m.role === 'user' && /\b\d{1,2}(?:[:.]\d\d)?\s*(?:am|pm|baje|hrs?)\b[^.\n]*|\b(?:evening|night|late|raat|shaam|morning|subah)\b[^.\n]{0,15}\bflight\b|\bflight\b[^.\n]{0,25}\b(?:evening|night|raat|shaam|morning|subah|\d{1,2})\b/i.test(m.content))
+    || (m.role === 'assistant' && FLIGHT_QUESTION.test(m.content)))
+  if (!soon && last && !flightTold && !/bentota|colombo|negombo|katunayake|kalutara|beruwala|wadduwa/i.test(last.place)) {
+    return `Before we send the payment link, one question: what time is your flight home? The last night is in ${last.place}, a long drive from the airport, so it fits only a flight in the evening or at night. For an earlier flight we move the last night near the airport, at the same price.`
+  }
   if (!soon && same && real === r && lengthWasTold(chat.map((m) => m.content), r.nights)) return null
   return confirmTripText(real, soon ? days : undefined)
 }

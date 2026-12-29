@@ -40,6 +40,7 @@ async function main() {
           const raw = await ask(sys, chat)
           // The edit reply explains most misses: shown under a failed turn.
           if (sys.startsWith('You edit')) edits.push(raw.replace(/\s+/g, ' ').slice(0, 1500))
+          if (sys.startsWith('You keep')) edits.push(`extras ${raw.replace(/\s+/g, ' ')}`)
           if (sys.startsWith('You plan')) edits.push(`plan of ${raw.length} characters, ends ${JSON.stringify(raw.slice(-160))}`)
           return raw
         },

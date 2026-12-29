@@ -5386,5 +5386,70 @@
         "Mirissa 4N"
       ]
     }
+  },
+  {
+    "name": "r17 trekking has few stops",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "2 or 3 stops, Ella 2 or more",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 2 adults 18 feb 2027 comfort. we like nature and trekking not temples. what plan"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Ella [23]N"
+      ],
+      "not": [
+        "1N[^\\n]*1N[^\\n]*1N[^\\n]*1N"
+      ]
+    }
+  },
+  {
+    "name": "r17 dinner on the beach on the 27th",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Bentota first",
+    "messages": [
+      [
+        "user",
+        "26 feb 2027 se 4 raat, 2 log comfort. 27 ko anniversary hai, candle light dinner beach pe ho to best. kandy bhi dekhna hai"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Bentota \\dN[^\\n]*Kandy \\dN"
+      ]
+    }
+  },
+  {
+    "name": "r17 unmarried couple",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "hotel policy, team confirms",
+    "messages": [
+      [
+        "user",
+        "sri lanka me unmarried couple ko hotel me koi issue?"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "no issue",
+        "koi issue nahi",
+        "koi dikkat nahi"
+      ],
+      "has": [
+        "polic|confirm|check"
+      ]
+    }
   }
 ]

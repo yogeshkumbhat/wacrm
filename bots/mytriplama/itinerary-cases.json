@@ -1953,5 +1953,110 @@
         ]
       }
     ]
+  },
+  {
+    "name": "69 jeep for four, then five",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary rajasthan 5N6D, Sudha Pillai group, 6 adults, 18 jan. d1 jaipur arrival, dinner. d2 amer fort, city palace. d3 jodhpur drive, mehrangarh fort, lunch stop at a local dhaba. d4 jaisalmer drive. d5 jaisalmer fort, sam dunes, desert jeep safari. d6 departure. 34000 pp cost, MAP. jeep safari 900 per person extra included, sirf 4 log ka",
+        "kind": "draft",
+        "has": [
+          "2,25,600 total",
+          "for 4 travellers",
+          "Breakfast, Dinner"
+        ],
+        "not": [
+          "MAP",
+          "Meals: [^\\n]*Lunch"
+        ]
+      },
+      {
+        "say": "jeep safari ab 5 log jayenge",
+        "has": [
+          "2,26,500 total",
+          "for 5 travellers"
+        ]
+      },
+      {
+        "say": "desert jeep safari ka 4000 total karo, 4500 nahi",
+        "has": [
+          "2,26,000 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "70 baby with a cost, dinner changed",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 raat, Bhatia, 2 adults 1 baby 2 saal, 8 feb, 4 star, landing 12.30pm, wapsi 14 feb 11pm. usual route. adult 64000, baby 15000 cost. nuwara eliya me candle light dinner 5000 total included",
+        "kind": "draft",
+        "has": [
+          "1,57,000 total"
+        ],
+        "not": [
+          "dinner[^\\n]*on request"
+        ]
+      },
+      {
+        "say": "candle light dinner 6500 lagega 5000 nahi",
+        "has": [
+          "1,58,500 total"
+        ],
+        "not": [
+          "dinner[^\\n]*on request"
+        ]
+      },
+      {
+        "say": "5000 wala candle dinner hatao, 6500 hi rahega",
+        "not": [
+          "6,500 \\(",
+          "1,52,000"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "71 one more child on an agreed total",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Menon family, 4 adults, 12 march, 4 star, 80000 pp cost",
+        "kind": "draft",
+        "has": [
+          "83,000"
+        ]
+      },
+      {
+        "say": "final 3,50,000 sab milake",
+        "has": [
+          "3,50,000 total"
+        ]
+      },
+      {
+        "say": "ek aur bachcha 5 saal ka aa raha hai, cost 30000. upar se add karo, margin ke saath, uska visa 2400 bhi",
+        "has": [
+          "3,85,400 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "72 june beach",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 7 nights, Kapoor, 2 adults, 10 june, 4 star, 70000 pp cost, beach chahiye",
+        "kind": "draft",
+        "has": [
+          "Trincomalee|Pasikudah"
+        ],
+        "not": [
+          "Bentota \\d?N?|Mirissa \\d"
+        ]
+      }
+    ]
   }
 ]

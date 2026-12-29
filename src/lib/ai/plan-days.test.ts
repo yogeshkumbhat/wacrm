@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropLinkWarning, dropRepeatedKandyOffer, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
+import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
 
 const nights = 'Kandy 2N · Ella 1N · Yala 1N · Mirissa 1N · Colombo 1N'
 
@@ -79,5 +79,26 @@ describe('the last checks', () => {
     expect(dropLinkWarning(text, [{ role: 'user', content: 'sigiriya first' }])).toBe('Here is the plan.')
     expect(dropLinkWarning(text, [{ role: 'assistant', content: 'To confirm your booking (WR-1), please pay the booking amount here:\nhttps://rzp.io/i/x' }])).toBe(text)
     expect(dropLinkWarning(text, [{ role: 'assistant', content: 'ok [[PAYLINK {}]]' }])).toBe(text)
+  })
+})
+
+describe('fixMoney', () => {
+  const now = new Date('2026-12-29T06:00:00Z')
+  const chat = [{ role: 'assistant', content: '*Sri Lanka, 5 Nights / 6 Days, from 18 February 2027*\n2 adults: Rs 59,000 each (Rs 1,18,000)' }]
+  it('makes advance and balance add up, and puts the right date', () => {
+    expect(fixMoney('Pay now (25%): Rs 30,000\nBalance (75%): Rs 88,500, due by 1 January 2027', chat, now)).toBe('Pay now (25%): Rs 30,000\nBalance (75%): Rs 88,000, due by 4 January 2027')
+  })
+  it('leaves right figures and other dates alone', () => {
+    const ok = 'Pay now: Rs 30,000. Balance: Rs 88,000, due by 4 January 2027. The trip is from 18 February 2027.'
+    expect(fixMoney(ok, chat, now)).toBe(ok)
+    expect(fixMoney('Balance is due before travel. Free cancellation until 4 January 2027.', chat, now)).toContain('4 January 2027')
+  })
+})
+
+describe('dropOneNightOffer', () => {
+  it('never offers a night of a stop that has one', () => {
+    const plan = 'Kandy 2N \u00b7 Mirissa 2N \u00b7 Bentota 1N\n'
+    expect(dropOneNightOffer(`${plan}We can add a night in Ella, taken from Bentota. Shall we?`, [])).toBe(`${plan}Shall we?`)
+    expect(dropOneNightOffer(`${plan}We can add a night in Ella, taken from Mirissa. Shall we?`, [])).toContain('taken from Mirissa')
   })
 })

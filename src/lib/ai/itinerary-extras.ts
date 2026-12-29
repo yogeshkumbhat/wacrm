@@ -1,0 +1,94 @@
+/**
+ * Keeps the list of what is paid on top of the trip price: a car, a room for one, a dinner.
+ * A model reads the wording ("ab 5 log jayenge", "5000 wala hatao, 6500 hi rahega"), and code
+ * checks every figure of its answer against what TEAM typed. No match, no change.
+ */
+export interface Extra {
+  amount: number
+  per: 'total' | 'person'
+  /** "candle light dinner": how they speak of it, and what the customer reads. */
+  what?: string
+  /** "3 log ka hi": fewer than all of them. */
+  heads?: number
+  /** Our margin comes on it too: one more traveller on an agreed total. */
+  withMargin?: boolean
+}
+
+export interface KeptExtras { list: Extra[]; unsure: string | null }
+
+export function extrasPrompt(): string {
+  return `You keep the list of extras of one travel price. TEAM writes English, Hindi or Hinglish. An extra is a sum that is added ON TOP of the trip price for the customer to pay: a car, a room for one, a guide, a boat ride, a dinner, a visa.
+A thing with an amount of its own beside the trip price IS an extra, also when TEAM writes "included", "included me likho" or just the amount: that means the customer pays it with the trip and it is listed as included. "60000 pp cost, whale watching 5500 per person included" is one extra of 5500 per person. "30000 per adult cost, kid 15000, innova 15000 total" is one extra, the Innova.
+Not extras: the trip cost or price itself, what a child or baby costs (field of its own), a discount, a margin, a single amount for everything, something free, optional or paid by the customer on the spot, an advance, a budget.
+
+NOW is the list as it stands, BEFORE is the earlier chat, NEW is what TEAM just wrote. Reply with ONE JSON object and nothing else:
+{"list":[{"what":"jeep safari","amount":900,"per":"person","heads":5,"withMargin":false}],"unsure":null}
+
+- list: the whole list as it stands after NEW. Everything of NOW that NEW does not speak of stays exactly as it is, same "what".
+- The same thing with another amount, name or number of people is ONE entry, corrected, never a second one: "candle dinner 6500 lagega, 5000 nahi" changes the dinner to 6500. "5000 wala hatao, 6500 hi rahega" leaves the one of 6500. "jeep ab 5 log jayenge" changes only heads to 5. "innova ki jagah tempo 22000" takes the innova out and puts the tempo in. Only "ek aur", "one more", "another" make a second one.
+- "4500 total karo" for a thing that was per person makes it amount 4500, per "total".
+- It leaves the list when TEAM drops it ("hatao", "nahi chahiye", "cancel"), makes it free, or lets the customer pay it on the spot.
+- amount: as TEAM typed it, in rupees ("15k" is 15000). Never add up, multiply or guess. per: "person" for per person, per head, each; otherwise "total".
+- heads: only when fewer than all travellers take it ("3 log ka hi", "sirf 2 ke liye"), else null.
+- what: 1 to 5 plain English words, as a customer would read it, with the place only if TEAM named it: "private Innova", "candle light dinner in Nuwara Eliya", "single room".
+- When NOW is empty although BEFORE has an amount for something on top, take that in too.
+- withMargin: true only for one more traveller who is added on top of an agreed total, when TEAM wants our margin on that amount; "what" is then "one more child" or "one more adult". This is the one case where a traveller's cost is an extra, and only when TEAM says to add it on top of the total.
+- unsure: null, or one short plain question when NEW speaks of an extra and you cannot tell which one or how much. Then leave the list as it was.`
+}
+
+const same = (a: Extra, b: Extra) => a.amount === b.amount && a.per === b.per
+
+/** Null when the answer cannot be trusted: a figure TEAM never typed, or no JSON. `typed`: the amounts of the new message(s). */
+export function parseExtras(reply: string, now: Extra[], typed: number[], people: number): KeptExtras | null {
+  let j: { list?: unknown; unsure?: unknown }
+  try {
+    j = JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1))
+  } catch {
+    return null
+  }
+  if (!Array.isArray(j.list)) return null
+  const list: Extra[] = []
+  for (const x of j.list as Record<string, unknown>[]) {
+    const amount = Number(x?.amount)
+    if (!Number.isInteger(amount) || amount <= 0) return null
+    const what = typeof x.what === 'string' && x.what.trim() ? x.what.trim().slice(0, 60) : undefined
+    const e: Extra = { amount, per: x.per === 'person' ? 'person' : 'total', ...(what ? { what } : {}) }
+    const old = now.find((o) => same(o, e))
+    if (!old && !typed.includes(amount)) return null
+    const heads = Number(x.heads)
+    if (Number.isInteger(heads) && heads > 0 && (!people || heads < people)) e.heads = heads
+    if (x.withMargin === true) e.withMargin = true
+    // Two entries for one and the same thing: the customer would pay twice.
+    if (list.some((o) => same(o, e) && o.what?.toLowerCase() === e.what?.toLowerCase())) continue
+    list.push(e)
+  }
+  return { list, unsure: typeof j.unsure === 'string' && j.unsure.trim() ? j.unsure.trim() : null }
+}
+
+const wordsOf = (x: string) => x.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !/^(with|from|private|extra)$/.test(w)).map((w) => w.replace(/s$/, '')) ?? []
+
+/** Does this line speak of that extra? More than half of its words are in it. */
+export function speaksOf(line: string, x: Extra): boolean {
+  const [has, wants] = [wordsOf(line), wordsOf(x.what ?? '')]
+  return wants.length > 0 && wants.filter((w) => has.includes(w)).length > wants.length / 2
+}
+
+/** What the customer pays for is not "on request". */
+export function notOnRequest(text: string, extras: Extra[]): string {
+  return text.split('\n').map((line) => (!extras.some((x) => speaksOf(line, x)) ? line : line
+    .replace(/\b(is|are) (?:available |possible )?on request\b/gi, '$1 included')
+    .replace(/\bcan be (?:arranged|added|booked)(?: for you)?(?: on request)?\b/gi, 'is included')
+    // "(total 5000)": our figure, not for the customer.
+    .replace(/\s*\([^()]*\d{3,}[^()]*\)/g, '')
+    .replace(/\s*[,(]?\s*\b(?:available |possible )?on request\b\)?/gi, '')
+    .replace(/\s*\(?\boptional\b\)?:?/gi, ''))).join('\n')
+}
+
+/** "Jeep safari" paid for 5 of 6: the line says so, also after the number changes. */
+export function namesHeads(line: string, extras: Extra[], people: number): string {
+  const x = extras.find((e) => e.per === 'person' && speaksOf(line, e))
+  const count = /\s*,?\s*\(?\b(?:included )?(?:for|only for)\s+(?:the\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine)(?: of \d+)? (?:travell?ers|people|persons|guests|adults)\b\)?/i
+  if (!x) return line
+  const bare = line.replace(count, '')
+  return x.heads && x.heads < people ? `${bare} for ${x.heads} travellers` : bare
+}

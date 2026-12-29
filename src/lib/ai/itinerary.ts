@@ -23,6 +23,7 @@
  * The amount TEAM types is our cost: ITINERARY_MARGIN_PP (server .env) is added per person,
  * unless they call it the final price. Cost and margin are only ever in the note to TEAM.
  */
+import { extrasPrompt, namesHeads, notOnRequest, parseExtras, speaksOf, type Extra } from './itinerary-extras'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { generateRaw } from './generate'
@@ -107,9 +108,6 @@ export interface Work extends PdfBody {
   /** How the price is to be printed, when not in the basis it was typed in. */
   showPer?: ShowPer | null
 }
-
-/** Added on top of the price: for the whole group, or for each person (a visa). */
-interface Extra { amount: number; per: 'total' | 'person'; /** "innova": how they will speak of it later. */ what?: string; /** "3 log ka hi": fewer than all of them. */ heads?: number }
 
 type ShowPer = 'person' | 'couple' | 'total'
 
@@ -465,6 +463,17 @@ function nameOf(amount: number, text: string): string | undefined {
   return own.slice(0, 3).join(' ') || undefined
 }
 
+/** What changed in the extras, in words: nothing on the price moves in silence. */
+function extrasMoved(old: Extra[], now: Extra[]): string[] {
+  const text = (x: Extra) => `${rupees(x.amount)}${x.per === 'person' ? ' per person' : ''}${x.heads ? ` for ${x.heads}` : ''}`
+  const twin = (x: Extra, list: Extra[]) => list.find((y) => x.what && y.what?.toLowerCase() === x.what.toLowerCase()) ?? list.find((y) => y.what && speaksOf(y.what, x)) ?? list.find((y) => y.amount === x.amount && y.per === x.per)
+  return old.flatMap((x) => {
+    const y = twin(x, now)
+    if (!y) return [`${rupees(x.amount)}${x.what ? ` (${x.what})` : ''} is out of the price`]
+    return text(x) === text(y) ? [] : [`${y.what ?? 'extra'} is now ${text(y)} (was ${text(x)})`]
+  })
+}
+
 const extraSum = (x: Extra, people: number) => x.amount * (x.per === 'person' ? (x.heads && x.heads < people ? x.heads : people) : 1)
 
 /** The earlier extras this message takes out, by name or by amount. Unclear: something is replaced, and none of them fits. */
@@ -509,6 +518,15 @@ export function extrasIn(text: string): Extra[] {
     if (!/[a-z]{3,}/i.test(c.replace(/\b(?:per|person|each|head|total|extra|jod\w*|add|included?|group|ke|liye|for|the|kar\w*|lakhs?|hazaa?r|thousand)\b/gi, ''))) return []
     return [{ amount, per: /\bper (?:person|head)\b|\d\s*pp\b|\beach\b/i.test(c) ? 'person' : 'total' }]
   })
+}
+
+/** Sri Lanka's south and west coast from May to September: rain and rough sea, while the east is at its best. */
+function roughCoast(stays: (string | null | undefined)[], place: string, startDate: string | null, teamText: string): string | null {
+  const month = Number(startDate?.slice(5, 7))
+  if (!/sri lanka/i.test(place) || !(month >= 5 && month <= 9)) return null
+  const at = stays.find((x) => /bentota|mirissa|hikkaduwa|unawatuna|weligama|galle|beruwala|kalutara|tangalle/i.test(x ?? ''))
+  if (!at || new RegExp(`\\b${at.split(' ')[0]}`, 'i').test(teamText)) return null
+  return `${at} has rain and rough sea from May to September, and the east coast (Trincomalee, Pasikudah) is good then`
 }
 
 /** One or two items TEAM named stand beside the usual list; three or more are a list of their own. */
@@ -913,7 +931,9 @@ function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: 
     }
   }
   // A room for one, a nurse: not the same for everyone, so it is one total from here on.
-  const extra = (extras ?? []).reduce((a, x) => a + extraSum(x, (w.adults ?? 0) + (w.children ?? 0)), 0)
+  // One more traveller on an agreed total: our margin comes with them.
+  const onExtras = (extras ?? []).filter((x) => x.withMargin).length * (ownMargin ?? usualMargin)
+  const extra = (extras ?? []).reduce((a, x) => a + extraSum(x, (w.adults ?? 0) + (w.children ?? 0)), 0) + onExtras
   let extraIn = false
   if (extra && price) {
     const groups = { person: childPrice != null ? paying : people, adult: paying, couple: paying / 2, total: 1 }[price.per]
@@ -922,7 +942,7 @@ function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: 
       extraIn = true
       whole += price.per === 'total' ? '' : `, ${rupees(total)} for all`
       price = { amount: total + extra, per: 'total' }
-      notes.push(`${rupees(extra)} extra is in the total as you typed it, with no margin on it`)
+      notes.push(onExtras ? `${rupees(extra)} extra is in the total: ${rupees(extra - onExtras)} as you typed it and ${rupees(onExtras)} margin for the added traveller` : `${rupees(extra)} extra is in the total as you typed it, with no margin on it`)
     } else notes.push(`the extra ${rupees(extra)} is not added: tell me how many people travel, or the final total`)
   }
   // Hotels TEAM typed have to cover every night.
@@ -1176,20 +1196,32 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     if (!e) throw new Error('the model returned no usable plan edit')
     return e
   }
-  const planTrip = async (k: Knowledge, nights: number): Promise<TripPlan> => {
+  const planTrip = async (k: Knowledge, nights: number, startDate: string | null): Promise<TripPlan> => {
     const ours = trips.filter((t) => t.country.toLowerCase() === k.place.toLowerCase()).map(fullTrip).join('\n\n')
     const chat = `${thread.map(line).join('\n\n')}\n\n(Plan ${nights} nights, ${nights + 1} days.)`
     let wrong = ''
     for (let i = 0; i < 2; i++) {
       const plan = parsePlan(await deps.ask(planPrompt(k, ours, `${weekday} ${today}`), wrong ? `${chat}\n\n(Your last answer was not usable: ${wrong}.)` : chat), nights, k)
-      if (typeof plan !== 'string') return plan
-      wrong = plan
+      if (typeof plan === 'string') { wrong = plan; continue }
+      const rough = roughCoast(plan.days.map((d) => d.stay), k.place, startDate, teamText)
+      if (!rough) return plan
+      if (i) return { ...plan, team: [rough, ...plan.team] }
+      wrong = `${rough}. Plan the beach nights on the good coast instead`
     }
     throw new Error(`no usable plan: ${wrong}`)
   }
 
   // Once a draft is out any message may touch the plan, so both readings run at once: no added wait.
   const early = last ? editPlan(tripById(last.tripId), last).catch((err: unknown) => ({ err })) : null
+  // One small question beside the big one, so no added wait. Its answer counts only when every figure was typed.
+  const newText = plainAmounts(last ? thread.slice(at + 1).filter((l) => l.who === 'team').map((l) => l.text).join('\n') : teamText)
+  // The first message with one amount in it has a price and nothing on top.
+  const sums = amountsIn(newText).filter((n) => n >= 100 && !(n >= 2020 && n <= 2099)).length
+  const keeper = last?.extras?.length || sums > (last ? 0 : 1) ? (async () => {
+    const now = last?.extras ?? []
+    const user = `NOW\n${JSON.stringify(now)}\nTrip price: ${JSON.stringify(last?.price ?? null)}, travellers: ${JSON.stringify({ adults: last?.adults, children: last?.children, infants: last?.infants })}\n\nBEFORE\n${thread.slice(0, -1).filter((l) => l.who === 'team' || !l.sent).slice(-6).map(line).join('\n').slice(-3000)}\n\nNEW\n${thread[thread.length - 1].text}`
+    return parseExtras(await deps.ask(extrasPrompt(), user), now, amountsIn(newText), (last?.adults ?? 0) + (last?.children ?? 0))
+  })().catch(() => null) : Promise.resolve(null)
   let parsed = await read()
   if (parsed.intent === 'answer') {
     // Read again with the full text of what is asked about in view.
@@ -1246,11 +1278,21 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     const kids = parsed.children ?? last?.children
     if (each && kids && amountsIn(each[1])[0] === parsed.discount.amount) parsed.discount = { amount: parsed.discount.amount, per: 'one', times: kids }
   }
-  const more = extrasIn(said).filter((x) => !readAs.includes(x.amount))
+  const paidOn = await keeper
+  // In the first message there is nothing to mistake for a second one: what either reading saw counts.
+  if (paidOn && !base) {
+    const seen = [...(parsed.extras ?? []), ...extrasIn(said).filter((x) => !readAs.includes(x.amount))]
+    paidOn.list.push(...seen.filter((x) => !paidOn.list.some((y) => y.amount === x.amount)))
+  }
+  const more = paidOn ? [] : extrasIn(said).filter((x) => !readAs.includes(x.amount))
+  // Named and counted by the step that does only this. A child's own price is not one of them.
+  if (paidOn) parsed.extras = paidOn.list.filter((x) => x.withMargin || !(x.amount === parsed.childPrice && !base?.extras?.some((y) => y.amount === x.amount) && amountsIn(said).filter((n) => n === x.amount).length < 2) && x.amount !== parsed.price?.amount)
   if (more.length) parsed.extras = [...(parsed.extras ?? []), ...more]
   const some = Number(/\b(\d{1,2})\s*(?:log|logo|people|persons?|travell?ers)\s*(?:ka|ke|ko|only|hi)\b/i.exec(said)?.[1])
   const perHead = (parsed.extras ?? []).filter((x) => x.per === 'person' && amountsIn(said).includes(x.amount))
-  if (some && perHead.length === 1) perHead[0].heads = some
+  if (!paidOn && some && perHead.length === 1) perHead[0].heads = some
+  // "baby 15000 cost": a baby with a price of its own is counted as a child, or nobody pays it.
+  if (parsed.childPrice && !(parsed.children ?? base?.children) && (parsed.infants ?? base?.infants)) Object.assign(parsed, { children: parsed.infants ?? base?.infants, infants: 0 })
   let edit: PlanEdit | null = null
   if (base) {
     const e = await early!
@@ -1286,9 +1328,10 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
       const now = amountsIn(said)
       const fresh = (parsed.extras ?? []).filter((x) => now.includes(x.amount) && !base.extras?.some((y) => y.amount === x.amount) && x.amount !== parsed.price?.amount)
       const { out, unclear } = extrasOut(said, base.extras ?? [], fresh, (base.adults ?? 0) + (base.children ?? 0))
-      for (const x of out) dropped.push(`${rupees(x.amount)}${x.what ? ` (${x.what})` : ''} is out of the price`)
-      if (unclear) dropped.push(`I kept the earlier extras (${base.extras!.map((x) => `${x.what ?? ''} ${rupees(x.amount)}`.trim()).join(', ')}): if one of them is replaced, type "remove" and its amount`)
-      parsed.extras = [...(base.extras ?? []).filter((x) => !out.includes(x)), ...fresh]
+      if (paidOn) dropped.push(...extrasMoved(base.extras ?? [], parsed.extras ?? []))
+      else for (const x of out) dropped.push(`${rupees(x.amount)}${x.what ? ` (${x.what})` : ''} is out of the price`)
+      if (unclear && !paidOn) dropped.push(`I kept the earlier extras (${base.extras!.map((x) => `${x.what ?? ''} ${rupees(x.amount)}`.trim()).join(', ')}): if one of them is replaced, type "remove" and its amount`)
+      if (!paidOn) parsed.extras = [...(base.extras ?? []).filter((x) => !out.includes(x)), ...fresh]
       const { percent, amount } = parsed.discount ?? {}
       if (parsed.discount && !now.includes(percent || amount || 0) && JSON.stringify(parsed.discount) !== JSON.stringify(base.discount)) parsed.discount = null
       // A new price is the price: an earlier discount was on the old one.
@@ -1309,7 +1352,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
       if (sum >= 10_000 && base.price) {
         const seen = shown({ ...base, showPer: 'total' }).body.price
         const everyone = shown({ ...base, showPer: 'total', finalPrice: true, extras: null, discount: null }).body.price
-        if (base.price.amount !== sum || base.price.per !== 'total' || parsed.extras.length || parsed.discount || agreed) {
+        if (base.price.amount !== sum || base.price.per !== 'total' || parsed.extras?.length || parsed.discount || agreed) {
           if (unread?.startsWith('I could not read the final price')) unread = null
           if (agreed || (base.finalPrice && !/\b(?:cost|net)\b/i.test(said))) parsed.finalPrice = true
           else if (!/\b(?:cost|net)\b/i.test(said) && (base.price.per !== 'total' || /chahiye|dikha|round|customer/i.test(said))
@@ -1317,7 +1360,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
             parsed.finalPrice = true
             dropped.push('I took that total as what the customer pays, with no margin added: if it is our cost, type "cost" with it')
           }
-          if (parsed.extras.length || parsed.discount) dropped.push('the total you typed is printed as it is: no extra on top, no discount off')
+          if (parsed.extras?.length || parsed.discount) dropped.push('the total you typed is printed as it is: no extra on top, no discount off')
           Object.assign(parsed, { price: { amount: sum, per: 'total' }, extras: null, discount: null, showPer: null })
         }
       }
@@ -1383,7 +1426,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     const open = [...(parsed.nights ? [] : ['How many nights?']), ...(parsed.skip ? [] : parsed.questions), ...(past ? [past] : [])]
     if (open.length > 0) return { kind: 'text', text: questionText({ questions: [...open, ...missingDetails(parsed, null, asked, true)], canSkip: false }) }
     await deps.planning?.(`Planning ${parsed.nights} nights in ${k.place}. The draft comes in under a minute.`)
-    const plan = await planTrip(k, parsed.nights!)
+    const plan = await planTrip(k, parsed.nights!, parsed.startDate)
     parsed.days = plan.days
     parsed.title ??= plan.title
     parsed.inclusions = withUsual(parsed.inclusions, plan.inclusions)
@@ -1419,6 +1462,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     remarks.push(...farFromBed(planOf(saved, { ...base, days: edit.days }).shown).filter((x) => !before.includes(x)))
   }
   if (warning) remarks.push(warning)
+  if (base && paidOn?.unsure) remarks.push(paidOn.unsure)
   const relative = base || !parsed.adults || /\b(?:dadi|dada|nani|nana|mother|father|mummy|papa|mom|dad|saas|sasur|uncle|aunty)\b[^.;\n]{0,25}\badult/i.test(teamText) ? null : /\b(dadi|dada|nani|nana|grand(?:ma|pa|mother|father)|mother|father|mummy|papa|mom|dad|saas|sasur|uncle|aunty)\b/i.exec(teamText)?.[1]
   if (relative) remarks.push(`is ${relative.toLowerCase()} one of the ${parsed.adults} adults, or one more?`)
   if (!k && parsed.tier && parsed.hotels.length === 0 && !parsed.declined.includes('hotels') && !tripById(parsed.tripId)?.hotelStyles.length) {
@@ -1428,9 +1472,10 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     remarks.push('the number of nights changed and the price did not: is it still right?')
   }
   const heads = (w: Pick<Work, 'adults' | 'children'>) => (w.adults ?? 0) + (w.children ?? 0)
-  const sameTotal = Boolean(base?.price?.per === 'total' && parsed.price?.per === 'total' && parsed.price.amount === base.price.amount && heads(base) > 0 && heads(parsed) !== heads(base)
+  const addedOne = parsed.extras?.some((x) => x.withMargin)
+  const sameTotal = Boolean(!addedOne && base?.price?.per === 'total' && parsed.price?.per === 'total' && parsed.price.amount === base.price.amount && heads(base) > 0 && heads(parsed) !== heads(base)
     && !amountsIn(said).includes(base.price.amount))
-  if (base?.finalPrice && heads(parsed) > heads(base) && heads(base) > 0 && !sameTotal) {
+  if (base?.finalPrice && heads(parsed) > heads(base) && heads(base) > 0 && !sameTotal && !addedOne) {
     remarks.push(`one more traveller on an agreed total: only what you typed is added. Our margin and what each person pays on top (visa, SIM, tickets) are not in it for the new one`)
   }
   if (sameTotal) remarks.push(`the number of people changed from ${heads(base!)} to ${heads(parsed)} and the total did not: is ${rupees(parsed.price!.amount)} still right?`)
@@ -1443,6 +1488,19 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
 
   // "boat ride included" names one thing more, not the whole list.
   if (!base && !planned && parsed.inclusions.length) parsed.inclusions = withUsual(parsed.inclusions, tripById(parsed.tripId)?.inclusions ?? [])
+  // "MAP" and "CP" are the trade's words for meals, not something a customer reads.
+  const board = !base && !planned && !parsed.tripId && parsed.days.length > 1 ? /\b(?:MAP|CP|AP)\b/.exec(teamText)?.[0] ?? /\b(?:map|cp|ap)(?= (?:meals?|plan|basis)\b)/i.exec(teamText)?.[0].toUpperCase() : undefined
+  if (board) {
+    const whole = { MAP: 'Breakfast, Dinner', CP: 'Breakfast', AP: 'Breakfast, Lunch, Dinner' }[board]!
+    parsed.days.forEach((d, i) => {
+      d.meals = i === 0 ? (board === 'CP' ? null : 'Dinner') : i === parsed.days.length - 1 ? 'Breakfast' : whole
+    })
+    parsed.inclusions = [...parsed.inclusions.filter((x) => !/\b(?:MAP|CP|AP)\b|^(?:daily )?(?:breakfast|dinner|meals?)\b/i.test(x)), { MAP: 'Breakfast and dinner at the hotels', CP: 'Breakfast at the hotels', AP: 'Breakfast, lunch and dinner' }[board]!]
+  }
+  // A lunch stop on the road is a stop, not a meal in the price.
+  if (!base && !planned && /\blunch stop\b/i.test(teamText) && !/\blunch(?:es)?\b[^.,;\n]{0,15}\binclud/i.test(teamText)) {
+    for (const d of parsed.days) if (/\blunch\b/i.test(d.text ?? '') && board !== 'AP') d.meals = d.meals?.replace(/\s*,?\s*\blunch\b/i, '').replace(/^\s*,\s*/, '') || null
+  }
   // "breakfast dinner" for a typed plan: none before they arrive, and one on the day they leave.
   if (!base && !planned && !parsed.tripId && parsed.days.length > 2 && !/\bd(?:ay)?\s*1\b[^.;\n]*\bbreakfast\b/i.test(teamText)) {
     const [first, last] = [parsed.days[0], parsed.days[parsed.days.length - 1]]
@@ -1496,13 +1554,14 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     && !/\bday\s*\d+[^,.;\n]{0,20}\bfree\b/i.test(said) && JSON.stringify(shown(base).body.price) === JSON.stringify(shown(work).body.price) && base.childPrice === work.childPrice) {
     remarks.push('you wrote about the price, a discount or a free place, and the price did not change: please check it')
   }
+  if (work.childPrice && !work.children) remarks.push(`${rupees(work.childPrice)} for a child is not in the price: tell me how many children travel`)
   // What is paid for on top stands under Included, whatever the readings made of the lists.
   const lists = planOf(saved, work)
   const wasThere = new Set((base?.extras ?? []).map((x) => x.amount))
   for (const x of work.extras ?? []) {
-    if (!x.what || wasThere.has(x.amount) || /\b(?:not included|excluded)\b/i.test(said)) continue
+    if (!x.what || x.withMargin || wasThere.has(x.amount) || /\b(?:not included|excluded)\b/i.test(said)) continue
     const inn = work.inclusions.length ? work.inclusions : lists.inclusions
-    const words = x.what.split(' ').filter((w) => w.length > 3)
+    const words = x.what.toLowerCase().split(' ').filter((w) => w.length > 3)
     const named = words.filter((w) => inn.join(' ').toLowerCase().includes(w.replace(/s$/, '')))
     if (named.length > words.length / 2 || named.includes('visa')) continue
     const name = x.what === 'room' ? 'extra room' : x.what.replace('sri lanka', 'Sri Lanka')
@@ -1539,6 +1598,19 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   if (payable.length) {
     work.inclusions = work.inclusions.filter((x) => !payable.includes(x))
     work.exclusions = [...work.exclusions, ...payable.filter((x) => !work.exclusions.includes(x))]
+  }
+  if (work.extras?.length) {
+    const group = (work.adults ?? 0) + (work.children ?? 0)
+    const plan = planOf(saved, work)
+    const paid = (x: string) => namesHeads(notOnRequest(x, work.extras!), work.extras!, group)
+    if (plan.inclusions.some((x) => paid(x) !== x)) work.inclusions = plan.inclusions.map(paid)
+    plan.shown.forEach((d, i) => {
+      const [text, meals] = [d.text && notOnRequest(d.text, work.extras!), d.meals && notOnRequest(d.meals, work.extras!)]
+      if (text === d.text && meals === d.meals) return
+      if (!work.days.length) work.days = plan.raw.map((x) => ({ ...x }))
+      work.days[i] = { saved: plan.raw[i].saved ?? null, title: d.title, text, meals, stay: d.stay }
+    })
+    remarks = remarks.filter((x) => !(/on request|not in the inclusions/i.test(x) && work.extras!.some((e) => speaksOf(x, e))))
   }
   // On both lists the customer cannot tell what holds: what this message put there wins.
   for (const word of ['visa', 'flights?', 'insurance', 'breakfast', 'dinners?', 'lunch(?:es)?', 'tips', 'gst', 'tcs', 'transfers?']) {

@@ -81,4 +81,12 @@ describe('the route in a link', () => {
     expect(needsPerson(r('Kandy 1N, Yala 1N, Mirissa 3N'))).toContain('is not 6 nights')
     expect(needsPerson(r('Kandy 1N, Yala 1N, Mirissa 3N, Colombo 1N'))).toBeNull()
   })
+  it('asks for the flight home when the last night is far from the airport, once', () => {
+    const kandy = [{ role: 'assistant', content: '*Sri Lanka, 6 Nights / 7 Days*\nBentota 4N \u00b7 Kandy 2N' }, { role: 'user', content: 'link bhejo' }]
+    const link = r('Bentota 4N, Kandy 2N')
+    const q = confirmBeforeLink(link, kandy, now)
+    expect(q).toContain('what time is your flight home?')
+    expect(confirmBeforeLink(link, [...kandy, { role: 'assistant', content: q! }, { role: 'user', content: '9 pm' }], now)).toBeNull()
+    expect(confirmBeforeLink(link, [{ role: 'user', content: 'return flight 8 pm' }, ...kandy], now)).toBeNull()
+  })
 })

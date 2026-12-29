@@ -1,5 +1,5 @@
 import { humanizeReply, onlyTheReply } from './plain-text'
-import { dropLinkWarning, dropRepeatedKandyOffer, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
+import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
 import { IGNORE_SENTINEL } from './auto-message'
 import {
   AiError,
@@ -38,7 +38,7 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
       const again = await ask(`${systemPrompt}\n\nTHE DAYS OF THIS PLAN\nKeep the number of nights the customer asked for, and give every day line its right place.\n${fault}\nSay nothing about this check.`).catch(() => null)
       if (again) result = { text: again.text, usage: addUsage(result.usage, again.usage) }
     }
-    return { ...parseGeneration(dropLinkWarning(dropRepeatedKandyOffer(result.text, messages), messages), result.usage), provider: config.provider, model: config.model }
+    return { ...parseGeneration([dropRepeatedKandyOffer, dropLinkWarning, dropOneNightOffer, fixMoney].reduce((t, check) => check(t, messages), result.text), result.usage), provider: config.provider, model: config.model }
   } catch (err) {
     // A declined request is not an outage: a person answers, not another model.
     if (err instanceof AiError && err.code === 'refusal') {

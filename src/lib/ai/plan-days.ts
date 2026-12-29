@@ -109,3 +109,42 @@ export function dropLinkWarning(text: string, chat: { role: string; content: str
   if (chat.some((m) => m.role === 'assistant' && /payment link|pay the booking amount|rzp\.|\[\[PAYLINK/i.test(m.content) && /https?:\/\/\S*(?:rzp|pay)|\[\[PAYLINK|To confirm your booking/i.test(m.content))) return text
   return text.replace(/[^.\n]*\b(?:earlier|previous|old|pehle wala|purana) (?:payment )?link\b[^.\n]*\.?[ \t]*/gi, '').replace(/\n{3,}/g, '\n\n').trim()
 }
+
+/** "We can add a night in Ella, taken from Bentota", and Bentota has one night: the stop would be gone. */
+export function dropOneNightOffer(text: string, chat: { role: string; content: string }[]): string {
+  const own = routeIn(text)
+  const route = own.length ? own : chat.filter((m) => m.role === 'assistant').map((m) => routeIn(m.content)).filter((r) => r.length).pop() ?? []
+  const single = route.filter((r) => r.nights === 1).map((r) => r.place.split(' ')[0].toLowerCase())
+  return text.replace(/[^.\n]*\b(?:add|make it|extra|one more|2)\b[^.\n]*\b(?:taken?|taking)\b[^.\n]{0,20}\bfrom ([A-Z][a-z]+)[^.\n]*\.?[ \t]*/g, (whole, place: string) => (single.includes(place.toLowerCase()) ? '' : whole))
+    .replace(/\n{3,}/g, '\n\n').trim()
+}
+
+const DAY = 86_400_000
+const inr = (n: number) => n.toLocaleString('en-IN')
+
+/** The advance is rounded up, so the balance is the total less that, not 75%. And its due date is a sum too. */
+export function fixMoney(text: string, chat: { role: string; content: string }[], now = new Date()): string {
+  const amounts = (t: string) => [...t.matchAll(/Rs\.?\s?(\d[\d,]*)/g)].map((m) => Number(m[1].replace(/,/g, '')))
+  const totals = [...amounts(text), ...chat.flatMap((m) => amounts(m.content))].filter((n) => n >= 40_000)
+  const advances = amounts(text)
+  let out = text.replace(/(\b(?:balance|baa?ki)\b[^.\n]{0,40}?Rs\.?\s?)(\d[\d,]*\d)/gi, (whole, before: string, n: string) => {
+    const said = Number(n.replace(/,/g, ''))
+    const total = totals.find((t) => {
+      const advance = Math.ceil(t / 4 / 1000) * 1000
+      return advances.includes(advance) && t - advance !== said && Math.abs(t - advance - said) < 1000
+    })
+    return total ? `${before}${inr(total - Math.ceil(total / 4 / 1000) * 1000)}` : whole
+  })
+  const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+  const dateRe = '(\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (20\\d\\d)'
+  const time = (m: RegExpMatchArray) => Date.UTC(Number(m[3]), months.indexOf(m[2].toLowerCase()), Number(m[1]))
+  const start = [...chat.filter((m) => m.role === 'assistant').map((m) => m.content), text]
+    .flatMap((t) => [...t.matchAll(new RegExp(`\\b(?:from|starting|start(?:s)? on)\\s+${dateRe}`, 'g'))]).pop()
+  if (!start) return out
+  const today = Date.parse(now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }))
+  const due = new Date(Math.max(time(start) - 45 * DAY, today + 3 * DAY))
+  const right = `${due.getUTCDate()} ${months[due.getUTCMonth()].replace(/^./, (c) => c.toUpperCase())} ${due.getUTCFullYear()}`
+  out = out.replace(new RegExp(`(\\b(?:[Bb]alance|[Bb]aa?ki)\\b[^.\\n]{0,60}?)${dateRe}`, 'g'), (whole, before: string, d: string, m: string, y: string) =>
+    /\bdue\b|\bby\b|\btak\b|\bbefore\b/i.test(whole + text.slice(text.indexOf(whole) + whole.length, text.indexOf(whole) + whole.length + 5)) && `${d} ${m} ${y}` !== right ? `${before}${right}` : whole)
+  return out
+}
