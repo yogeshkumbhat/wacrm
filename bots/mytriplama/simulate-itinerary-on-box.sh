@@ -23,6 +23,13 @@ KB="${SIM_KB:-$ROOT/../mytriplama/data/knowledge/sri-lanka.md}"
 # SIM_SCRIPT=chat-server.ts starts the live chat for testers instead (see that file).
 SCRIPT="${SIM_SCRIPT:-simulate-itinerary.ts}"
 [[ "$SCRIPT" =~ ^[a-z-]+\.ts$ ]] || { echo "bad SIM_SCRIPT" >&2; exit 2; }
+if [ "$SCRIPT" = chat-server.ts ]; then
+  # Known to this user and to the private folder on the server only.
+  TOKEN_FILE="${TMPDIR:-/tmp}/wsim-token"
+  rm -f "$TOKEN_FILE"
+  (umask 077; openssl rand -hex 32 > "$TOKEN_FILE")
+  cp -p "$TOKEN_FILE" "$STAGE/token"
+fi
 cat > "$STAGE/run.sh" <<RUN
 set -e
 trap 'rm -rf $BOX' EXIT
@@ -32,6 +39,7 @@ export ENCRYPTION_KEY="\$(grep '^ENCRYPTION_KEY=' /var/www/wacrm-fotolama/.env |
 export SIM_ENCRYPTED_KEY="\$(docker exec -i supabase-db psql -U postgres -d postgres -tAc "select api_key from ai_configs where account_id='$ACCOUNT'")"
 ${SIM_MODEL:+export SIM_MODEL=$SIM_MODEL}
 export SIM_KB=$BOX/kb.md
+export SIM_TOKEN_FILE=$BOX/token
 export SIM_SITE=http://127.0.0.1:3001/api/bot/itinerary
 export SIM_SECRET="\$(cat /var/www/travel-staging/.env /var/www/travel-staging/apps/web/.env 2>/dev/null | grep -m1 '^BOT_API_SECRET=' | cut -d= -f2- | tr -d '"')"
 # The website's own tsx, pinned by its package-lock: nothing is downloaded here.

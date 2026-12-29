@@ -3,9 +3,12 @@
  * the real model. Nothing is sent on WhatsApp or written to the CRM. PDFs are really made.
  *
  *   SIM_SCRIPT=chat-server.ts bash bots/mytriplama/simulate-itinerary-on-box.sh
- *   curl -s 127.0.0.1:4455/team     -d '{"chat":"a","text":"/itinerary Sri Lanka 6N"}'
- *   curl -s 127.0.0.1:4455/customer -d '{"chat":"b","text":"Hi"}'
- *   curl -s 127.0.0.1:4455/stop      # prints what it used and ends
+ *   ask() { curl -s "127.0.0.1:4455/$1" -H "X-Sim-Token: $(cat "${TMPDIR:-/tmp}/wsim-token")" -H 'Content-Type: application/json' -d "$2"; }
+ *   ask team     '{"chat":"a","text":"/itinerary Sri Lanka 6N"}'
+ *   ask customer '{"chat":"b","text":"Hi"}'
+ *   ask stop     '{}'                # prints what it used and ends
+ *
+ * Every call needs the token of this run: a web page or another program must not spend the key.
  *
  * It runs on the server by itself, so a laptop that sleeps loses nothing: send the same message
  * again and you get the same reply, without another paid call.
@@ -13,7 +16,8 @@
  * 🔴 Every new message is a paid call on the live AI key. It ends by itself after 3 hours or
  * 250 calls.
  */
-import { createServer } from 'http'
+import { timingSafeEqual } from 'crypto'
+import { createServer, type IncomingMessage } from 'http'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { askModel, doneText, draftParts, handlesCommand, itineraryTurn, PDF_SENT, tripsText, USAGE_TEXT, type SiteTrip, type ThreadLine } from '../../src/lib/ai/itinerary'
@@ -92,7 +96,20 @@ async function customer(chat: string, text: string): Promise<string[]> {
 /** The last message of each chat and its reply, also while it is still being written. */
 const latest = new Map<string, { text: string; reply: Promise<string[]> }>()
 
+const token = Buffer.from(readFileSync(process.env.SIM_TOKEN_FILE ?? '', 'utf8').trim())
+if (token.length < 32) throw new Error('SIM_TOKEN_FILE must hold a random token')
+
+/** Only the tester's own calls: the token, no browser page (Origin), no other host name (DNS rebinding). */
+function allowed(req: IncomingMessage): boolean {
+  const given = Buffer.from(String(req.headers['x-sim-token'] ?? ''))
+  return req.method === 'POST' && req.headers.origin === undefined
+    && ['127.0.0.1:4455', 'localhost:4455'].includes(req.headers.host ?? '')
+    && /^application\/json\b/i.test(req.headers['content-type'] ?? '')
+    && given.length === token.length && timingSafeEqual(given, token)
+}
+
 const server = createServer((req, res) => {
+  if (!allowed(req)) { res.statusCode = 403; return void res.end('no\n') }
   let raw = ''
   req.on('data', (d) => { raw += d })
   req.on('end', async () => {
