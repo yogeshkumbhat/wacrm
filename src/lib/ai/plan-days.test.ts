@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
+import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, smallHoldFault, templeFault } from './plan-days'
 
 const nights = 'Kandy 2N · Ella 1N · Yala 1N · Mirissa 1N · Colombo 1N'
 
@@ -100,5 +100,21 @@ describe('dropOneNightOffer', () => {
     const plan = 'Kandy 2N \u00b7 Mirissa 2N \u00b7 Bentota 1N\n'
     expect(dropOneNightOffer(`${plan}We can add a night in Ella, taken from Bentota. Shall we?`, [])).toBe(`${plan}Shall we?`)
     expect(dropOneNightOffer(`${plan}We can add a night in Ella, taken from Mirissa. Shall we?`, [])).toContain('taken from Mirissa')
+  })
+})
+
+describe('smallHoldFault', () => {
+  const ask = [{ role: 'user', content: 'looks fine, car seat available? send link' }]
+  it('names a stop over something small', () => {
+    expect(smallHoldFault('Please wait with the payment until our team confirms the car seat.', ask)).toContain('never holds')
+    expect(smallHoldFault('Our team will check the drive time. [[HANDOFF]]', [{ role: 'user', content: 'private jeep or shared?' }])).toContain('never holds')
+  })
+  it('leaves a real reason and an open chat alone', () => {
+    expect(smallHoldFault('Please wait with paying until the doctor says yes. Vegan meals are fine.', ask)).toBeNull()
+    expect(smallHoldFault("I'm sorry for the trouble. [[HANDOFF]]", [{ role: 'user', content: 'your food was bad' }])).toBeNull()
+    expect(smallHoldFault('Our team will confirm the car seat here. Shall we go ahead?', ask)).toBeNull()
+  })
+  it('75% is not what is left', () => {
+    expect(fixMoney('Baaki payment: approx Rs 76,500 (trip ka 75%)', [{ role: 'assistant', content: '2 adults: Rs 51,000 each (Rs 1,02,000)' }])).toContain('Rs 76,000')
   })
 })

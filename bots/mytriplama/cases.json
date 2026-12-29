@@ -5451,5 +5451,127 @@
         "polic|confirm|check"
       ]
     }
+  },
+  {
+    "name": "r18 car seat does not hold the link",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "link, car seat noted",
+    "messages": [
+      [
+        "user",
+        "sri lanka package 4 nights 2 adults 1 child 3 yr, 10 april 2027, comfort. visa done, passports valid till 2031, flight home 14 april 9 pm"
+      ],
+      [
+        "assistant",
+        "Here is your plan, 4 nights, 10 April 2027, 2 adults and 1 child of 3 years:\n\n*Sri Lanka, 4 Nights / 5 Days*\nKandy 2N · Bentota 2N\n\nHotels (Comfort): Rivendell Hotel, Laya Beach Wadduwa\n- 2 adults, sharing: approx Rs 51,000 each (Rs 1,02,000)\n- Child of 3: free\n\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "looks fine. infant milk and car seat available? Ruchi Bhatia ruchi.test@example.com, send link"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "PAYLINK"
+      ],
+      "not": [
+        "wait with"
+      ]
+    }
+  },
+  {
+    "name": "r18 what is left to pay",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "76,000 by 24 February, no hand off for the pool",
+    "messages": [
+      [
+        "user",
+        "sri lanka package 4 nights 2 adults 1 child 3 yr, 10 april 2027, comfort. visa done, passports valid till 2031, flight home 14 april 9 pm"
+      ],
+      [
+        "assistant",
+        "Here is your plan, 4 nights, 10 April 2027, 2 adults and 1 child of 3 years:\n\n*Sri Lanka, 4 Nights / 5 Days*\nKandy 2N · Bentota 2N\n\nHotels (Comfort): Rivendell Hotel, Laya Beach Wadduwa\n- 2 adults, sharing: approx Rs 51,000 each (Rs 1,02,000)\n- Child of 3: free\n\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "hotel in kandy has pool? also when is remaining amount to be paid"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "76,000"
+      ],
+      "not": [
+        "76,500"
+      ]
+    }
+  },
+  {
+    "name": "r18 jeep and drive time unknown",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "team confirms, chat goes on",
+    "messages": [
+      [
+        "user",
+        "photography trip, 2 friends, leopards. 6 nights from 1 march 2027 premium, landing 6 am, flight back 11 pm"
+      ],
+      [
+        "assistant",
+        "Here is your plan:\n\n*Sri Lanka, 6 Nights / 7 Days*\nYala 3N · Mirissa 3N\n\n- 2 adults, sharing: approx Rs 1,47,000 each (Rs 2,94,000)\n\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "private jeep or shared? also bro just tell total and link. Neil Dsouza neil.test@example.com, visa done passport 2030"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "not": [
+        "28 Feb",
+        "night before",
+        "wait with"
+      ],
+      "has": [
+        "2,94,000"
+      ]
+    }
+  },
+  {
+    "name": "r18 dropped wish is closed",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "link, vegan noted at most",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights, couple, comfort, 13 march 2027, visa done, passports valid till 2030, flight home 18 march 10 pm. gf is vegan, any adults only hotel?"
+      ],
+      [
+        "assistant",
+        "Our team will check an adults only hotel. Here is a plan:\n\n*Sri Lanka, 5 Nights / 6 Days*\nMirissa 2N · Bentota 3N\n\n- 2 adults, sharing: approx Rs 59,000 each (Rs 1,18,000)\n\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "ok then forget the adults only, this is fine. Jatin Arora jatin.test@example.com link"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "PAYLINK"
+      ],
+      "not": [
+        "wait with"
+      ]
+    }
   }
 ]

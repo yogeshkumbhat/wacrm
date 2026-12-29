@@ -1018,7 +1018,7 @@
     "margin": 3000,
     "turns": [
       {
-        "say": "/itinerary srilanka 5n Lakshmi aunty group 4 ladies all 65+, 5 may, 3 star, landing 11.30am, 33000pp cost discount 500pp",
+        "say": "/itinerary srilanka 5n Lakshmi aunty group 4 ladies all 65+, 5 march, 3 star, landing 11.30am, 33000pp cost discount 500pp",
         "kind": "draft",
         "has": [
           "35,500 per person"
@@ -1219,7 +1219,7 @@
         "kind": "pdf",
         "has": [
           "Child price: free",
-          "[Dd]inners? (every|daily|on days? 1 to 5|at the hotel each)"
+          "[Dd]inners? (every|daily|on days? 1 to 5|at the hotel each)|[Dd]aily breakfast and dinner"
         ],
         "not": [
           "29,000",
@@ -2055,6 +2055,94 @@
         ],
         "not": [
           "Bentota \\d?N?|Mirissa \\d"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "73 discount for the child only",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary kerala 3N4D, Bose family, 6 adults 1 kid 7 saal, 19 feb. d1 kochi arrival, drive munnar. d2 munnar tea museum. d3 alleppey houseboat. d4 kochi drop. adult 27000 cost, kid 14000",
+        "kind": "draft",
+        "has": [
+          "30,000",
+          "17,000"
+        ]
+      },
+      {
+        "say": "bachche ke liye 10% off",
+        "has": [
+          "1,95,300 total"
+        ]
+      },
+      {
+        "say": "bachche ka 10% hatao, uske price me se 1200 kam karo",
+        "has": [
+          "1,95,800 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "74 baby cost in other words",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5 nights, Sen, 2 adults 1 baby 18 mahine, 8 feb, 4 star, 60000 pp cost",
+        "kind": "draft",
+        "has": [
+          "63,000"
+        ]
+      },
+      {
+        "say": "baby ka bhi 9000 cost lagega, total me jodo",
+        "has": [
+          "12,000"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "75 total fixed while an extra is added",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5 nights, Rao, 4 adults, 8 feb, 4 star, 60000 pp cost, ek couple ke liye room decoration 3500 total extra",
+        "kind": "draft",
+        "has": [
+          "2,55,500 total"
+        ]
+      },
+      {
+        "say": "cake 1200 ka bhi add karo day 2 ko, customer se 2,50,000 me fix hua",
+        "has": [
+          "2,50,000 total"
+        ],
+        "not": [
+          "2,51,200",
+          "2,54,700"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "76 a question in between loses nothing",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 6 nights, Lodha group, 8 adults, 10 march, 4 star, 50000 pp cost, mini coach 38000 total extra, kandy show 1500 per person included",
+        "kind": "draft",
+        "has": [
+          "4,74,000 total"
+        ]
+      },
+      {
+        "say": "coach ka rate 35000 kar do. show ab 6 log hi dekhenge. 2 log aur aa rahe hai, total 10",
+        "has": [
+          "5,74,000 total",
+          "for 6 travellers"
         ]
       }
     ]

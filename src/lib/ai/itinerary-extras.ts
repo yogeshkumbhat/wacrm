@@ -14,7 +14,16 @@ export interface Extra {
   withMargin?: boolean
 }
 
-export interface KeptExtras { list: Extra[]; unsure: string | null }
+export interface KeptExtras {
+  list: Extra[]
+  /** What one child or baby costs, when TEAM gave it. */
+  child: number | null
+  /** A discount for the children only. */
+  childOff: { percent?: number; amount?: number } | null
+  /** The total agreed with the customer in this message: it stands, nothing on top. */
+  agreed: number | null
+  unsure: string | null
+}
 
 export function extrasPrompt(): string {
   return `You keep the list of extras of one travel price. TEAM writes English, Hindi or Hinglish. An extra is a sum that is added ON TOP of the trip price for the customer to pay: a car, a room for one, a guide, a boat ride, a dinner, a visa.
@@ -22,7 +31,7 @@ A thing with an amount of its own beside the trip price IS an extra, also when T
 Not extras: the trip cost or price itself, what a child or baby costs (field of its own), a discount, a margin, a single amount for everything, something free, optional or paid by the customer on the spot, an advance, a budget.
 
 NOW is the list as it stands, BEFORE is the earlier chat, NEW is what TEAM just wrote. Reply with ONE JSON object and nothing else:
-{"list":[{"what":"jeep safari","amount":900,"per":"person","heads":5,"withMargin":false}],"unsure":null}
+{"list":[{"what":"jeep safari","amount":900,"per":"person","heads":5,"withMargin":false}],"child":null,"childOff":null,"agreed":null,"unsure":null}
 
 - list: the whole list as it stands after NEW. Everything of NOW that NEW does not speak of stays exactly as it is, same "what".
 - The same thing with another amount, name or number of people is ONE entry, corrected, never a second one: "candle dinner 6500 lagega, 5000 nahi" changes the dinner to 6500. "5000 wala hatao, 6500 hi rahega" leaves the one of 6500. "jeep ab 5 log jayenge" changes only heads to 5. "innova ki jagah tempo 22000" takes the innova out and puts the tempo in. Only "ek aur", "one more", "another" make a second one.
@@ -33,14 +42,17 @@ NOW is the list as it stands, BEFORE is the earlier chat, NEW is what TEAM just 
 - what: 1 to 5 plain English words, as a customer would read it, with the place only if TEAM named it: "private Innova", "candle light dinner in Nuwara Eliya", "single room".
 - When NOW is empty although BEFORE has an amount for something on top, take that in too.
 - withMargin: true only for one more traveller who is added on top of an agreed total, when TEAM wants our margin on that amount; "what" is then "one more child" or "one more adult". This is the one case where a traveller's cost is an extra, and only when TEAM says to add it on top of the total.
-- unsure: null, or one short plain question when NEW speaks of an extra and you cannot tell which one or how much. Then leave the list as it was.`
+- child: rupees one child or BABY costs, when NEW gives a baby, infant, kid or child an amount of its own ("baby 9000 cost", "baby ka bhi 9000 lagega", "kid 26000"). Never in the list as well. Else null.
+- childOff: only when the discount is for the child or children alone: {"percent":10} for "bachche ke liye 10% off" or "10% sirf bachche ka tha", {"amount":1700} for "bachche ke price me se 1700 kam karo". A discount for everyone, or for adults, is null here.
+- agreed: the one total the customer pays for everything, when NEW says it is fixed or final with the customer ("2,65,000 me fix hua", "final 3,50,000 sab milake", "total 1,95,000 lock"). Else null. A cost, a price per person or the amount of one extra is never this.
+- unsure: null, or one short plain question when NEW speaks of an extra and you cannot tell which one or how much. Then leave the list as it was. A thing to be included with no amount given (a car, transfers, a dinner, a cake) needs no amount: no entry and no question. NEW can hold several messages with a question of BOT between them: all of what TEAM wrote there still has to be done, and what they answered is never asked again.`
 }
 
 const same = (a: Extra, b: Extra) => a.amount === b.amount && a.per === b.per
 
 /** Null when the answer cannot be trusted: a figure TEAM never typed, or no JSON. `typed`: the amounts of the new message(s). */
-export function parseExtras(reply: string, now: Extra[], typed: number[], people: number): KeptExtras | null {
-  let j: { list?: unknown; unsure?: unknown }
+export function parseExtras(reply: string, now: Extra[], typed: number[], people: number, percents: number[] = []): KeptExtras | null {
+  let j: { list?: unknown; unsure?: unknown; child?: unknown; childOff?: { percent?: unknown; amount?: unknown } | null; agreed?: unknown }
   try {
     j = JSON.parse(reply.slice(reply.indexOf('{'), reply.lastIndexOf('}') + 1))
   } catch {
@@ -62,7 +74,9 @@ export function parseExtras(reply: string, now: Extra[], typed: number[], people
     if (list.some((o) => same(o, e) && o.what?.toLowerCase() === e.what?.toLowerCase())) continue
     list.push(e)
   }
-  return { list, unsure: typeof j.unsure === 'string' && j.unsure.trim() ? j.unsure.trim() : null }
+  const was = (v: unknown) => (typeof v === 'number' && v > 0 && typed.includes(v) ? v : null)
+  const [percent, off] = [Number(j.childOff?.percent), was(j.childOff?.amount)]
+  return { list, child: was(j.child), childOff: percent > 0 && percents.includes(percent) ? { percent } : off ? { amount: off } : null, agreed: was(j.agreed), unsure: typeof j.unsure === 'string' && j.unsure.trim() ? j.unsure.trim() : null }
 }
 
 const wordsOf = (x: string) => x.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !/^(with|from|private|extra)$/.test(w)).map((w) => w.replace(/s$/, '')) ?? []
@@ -72,6 +86,9 @@ export function speaksOf(line: string, x: Extra): boolean {
   const [has, wants] = [wordsOf(line), wordsOf(x.what ?? '')]
   return wants.length > 0 && wants.filter((w) => has.includes(w)).length > wants.length / 2
 }
+
+/** Any word of the extra stands in the line: "is the show for 6 or 10?". */
+export const wordsShared = (line: string, x: Extra) => wordsOf(x.what ?? '').some((w) => wordsOf(line).includes(w))
 
 /** What the customer pays for is not "on request". */
 export function notOnRequest(text: string, extras: Extra[]): string {
@@ -86,9 +103,9 @@ export function notOnRequest(text: string, extras: Extra[]): string {
 
 /** "Jeep safari" paid for 5 of 6: the line says so, also after the number changes. */
 export function namesHeads(line: string, extras: Extra[], people: number): string {
-  const x = extras.find((e) => e.per === 'person' && speaksOf(line, e))
+  const x = extras.find((e) => (e.per === 'person' || e.heads) && speaksOf(line, e))
   const count = /\s*,?\s*\(?\b(?:included )?(?:for|only for)\s+(?:the\s+)?(?:\d+|two|three|four|five|six|seven|eight|nine)(?: of \d+)? (?:travell?ers|people|persons|guests|adults)\b\)?/i
-  if (!x) return line
+  if (!x || /\bcouple\b/i.test(line)) return line
   const bare = line.replace(count, '')
   return x.heads && x.heads < people ? `${bare} for ${x.heads} travellers` : bare
 }

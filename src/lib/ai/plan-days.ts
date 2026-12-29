@@ -126,14 +126,13 @@ const inr = (n: number) => n.toLocaleString('en-IN')
 export function fixMoney(text: string, chat: { role: string; content: string }[], now = new Date()): string {
   const amounts = (t: string) => [...t.matchAll(/Rs\.?\s?(\d[\d,]*)/g)].map((m) => Number(m[1].replace(/,/g, '')))
   const totals = [...amounts(text), ...chat.flatMap((m) => amounts(m.content))].filter((n) => n >= 40_000)
-  const advances = amounts(text)
-  let out = text.replace(/(\b(?:balance|baa?ki)\b[^.\n]{0,40}?Rs\.?\s?)(\d[\d,]*\d)/gi, (whole, before: string, n: string) => {
+  // 75% of the total, wherever it stands ("approx Rs 76,500 (75%)"): the advance is rounded up, so less is left.
+  const known = new Set(chat.flatMap((m) => amounts(m.content)))
+  let out = text.replace(/(Rs\.?\s?)(\d[\d,]*\d)/g, (whole, rs: string, n: string) => {
     const said = Number(n.replace(/,/g, ''))
-    const total = totals.find((t) => {
-      const advance = Math.ceil(t / 4 / 1000) * 1000
-      return advances.includes(advance) && t - advance !== said && Math.abs(t - advance - said) < 1000
-    })
-    return total ? `${before}${inr(total - Math.ceil(total / 4 / 1000) * 1000)}` : whole
+    const total = totals.find((t) => t * 0.75 === said)
+    const left = total ? total - Math.ceil(total / 4 / 1000) * 1000 : said
+    return left === said || (known.has(said) && !/\b(?:balance|baa?ki|remaining|75\s?%)/i.test(text)) ? whole : `${rs}${inr(left)}`
   })
   const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
   const dateRe = '(\\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (20\\d\\d)'
@@ -147,4 +146,16 @@ export function fixMoney(text: string, chat: { role: string; content: string }[]
   out = out.replace(new RegExp(`(\\b(?:[Bb]alance|[Bb]aa?ki)\\b[^.\\n]{0,60}?)${dateRe}`, 'g'), (whole, before: string, d: string, m: string, y: string) =>
     /\bdue\b|\bby\b|\btak\b|\bbefore\b/i.test(whole + text.slice(text.indexOf(whole) + whole.length, text.indexOf(whole) + whole.length + 5)) && `${d} ${m} ${y}` !== right ? `${before}${right}` : whole)
   return out
+}
+
+const SMALL = /\b(?:car seat|child seat|cot|milk|vegan|vegetarian|jain|halal|meals?|food|pool|gym|spa|wi-?fi|jeeps?|zoom lens|lens|adults[- ]only|quiet|drive time|driving time|kitna time|cake|decoration|balcony|sea view)\b/i
+const BIG = /\b(?:visa|passport|doctor|refund|cancell?|complain\w*|sorry|photo|voice|invoice|extra bed|third adult|(?:3|three|5|five|7|seven) adults|own room|single room|rest of the price|final price|extra night|discount|already booked|your booking with|unmarried|call you|pregnan\w*|wheelchair)\b/i
+
+/** A pool, a car seat or vegan food never stops a sale: the team checks it, and the chat and the link go on. */
+export function smallHoldFault(reply: string, chat: { role: string; content: string }[]): string | null {
+  if (reply.includes('[[PAYLINK')) return null
+  const last = chat.filter((m) => m.role === 'user').pop()?.content ?? ''
+  const holds = reply.includes('[[HANDOFF]]') || /\bwait\b[^.\n]{0,25}\b(?:pay\w*|payment)\b|payment[^.\n]{0,30}\b(?:ruk\w*|wait)\b/i.test(reply)
+  if (!holds || !SMALL.test(`${reply}\n${last}`) || BIG.test(`${reply}\n${last}`)) return null
+  return 'Your answer stopped the chat or the payment for something small (food, a car seat, a pool, a jeep, a drive time, a quiet hotel). That never holds anything back. Say in one sentence that our team will confirm it here, do not hand off, and go on in the same message: with the payment instruction when they asked for the link and gave name and email, otherwise with the answer or the plan and the next step. What they dropped ("forget it", "chhodo") is closed: do not mention it.'
 }

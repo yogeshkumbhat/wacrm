@@ -1,5 +1,5 @@
 import { humanizeReply, onlyTheReply } from './plain-text'
-import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, templeFault } from './plan-days'
+import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, smallHoldFault, templeFault } from './plan-days'
 import { IGNORE_SENTINEL } from './auto-message'
 import {
   AiError,
@@ -33,9 +33,10 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
     const ask = (prompt: string) => callProvider(config.provider, config.model, config.apiKey, prompt, messages)
     let result = await ask(systemPrompt)
     const fault = [passedStartFault(result.text), nightsSumFault(result.text), planDaysFault(result.text), templeFault(result.text)].filter(Boolean).join('\n')
-    if (fault) {
+    const hold = smallHoldFault(result.text, messages)
+    if (fault || hold) {
       // Written once more with what was wrong named. If that fails, the first answer still goes out.
-      const again = await ask(`${systemPrompt}\n\nTHE DAYS OF THIS PLAN\nKeep the number of nights the customer asked for, and give every day line its right place.\n${fault}\nSay nothing about this check.`).catch(() => null)
+      const again = await ask(`${systemPrompt}${fault ? `\n\nTHE DAYS OF THIS PLAN\nKeep the number of nights the customer asked for, and give every day line its right place.\n${fault}` : ''}${hold ? `\n\nYOUR LAST ANSWER\n${hold}` : ''}\nSay nothing about this check.`).catch(() => null)
       if (again) result = { text: again.text, usage: addUsage(result.usage, again.usage) }
     }
     return { ...parseGeneration([dropRepeatedKandyOffer, dropLinkWarning, dropOneNightOffer, fixMoney].reduce((t, check) => check(t, messages), result.text), result.usage), provider: config.provider, model: config.model }

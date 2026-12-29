@@ -23,7 +23,7 @@
  * The amount TEAM types is our cost: ITINERARY_MARGIN_PP (server .env) is added per person,
  * unless they call it the final price. Cost and margin are only ever in the note to TEAM.
  */
-import { extrasPrompt, namesHeads, notOnRequest, parseExtras, speaksOf, type Extra } from './itinerary-extras'
+import { extrasPrompt, namesHeads, notOnRequest, parseExtras, speaksOf, wordsShared, type Extra } from './itinerary-extras'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { generateRaw } from './generate'
@@ -114,7 +114,7 @@ type ShowPer = 'person' | 'couple' | 'total'
 /** `one`: for one of the travellers only. */
 /** `percent`: TEAM gave a percent, and `amount` is what that comes to on the price shown. */
 /** `child`: the children's price goes down by it too. */
-interface Discount { percent?: number; child?: boolean; /** "bachcho ko 1000 1000": once for each child. */ times?: number; amount: number; per: 'person' | 'couple' | 'total' | 'one' | null }
+interface Discount { percent?: number; child?: boolean; /** Of the children's price alone. */ childOnly?: boolean; /** "bachcho ko 1000 1000": once for each child. */ times?: number; amount: number; per: 'person' | 'couple' | 'total' | 'one' | null }
 
 type Detail = 'date' | 'travellers' | 'price' | 'hotels' | 'name'
 
@@ -432,7 +432,9 @@ export function amountsIn(text: string): number[] {
   const unit: Record<string, number> = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, l: 1e5, lac: 1e5, lacs: 1e5, lakh: 1e5, lakhs: 1e5 }
   // "33000pp" and "85kpp" are written without a space too.
   // "1 lakh 20" is 1,20,000.
-  const spoken = [...text.matchAll(/\b(\d{1,2})\s*(?:lakhs?|lacs?|l)\s*(\d{1,2})(?!\d)/gi)].map((m) => Number(m[1]) * 1e5 + Number(m[2]) * 1e3)
+  const both = /\b(\d{1,2})\s*(?:lakhs?|lacs?|l)\s*(\d{1,2})(?!\d)/gi
+  const spoken = [...text.matchAll(both)].map((m) => Number(m[1]) * 1e5 + Number(m[2]) * 1e3)
+  text = text.replace(both, ' ')
   return [...text.matchAll(/(\d[\d,]*(?:\.\d+)?)(?!\d)(?:\s*(k|thousand|hazaa?r|lakhs?|lacs?|l)(?=pp|per|each|[^a-z]|$))?/gi)].map((m) =>
     Math.round(Number(m[1].replace(/,/g, '')) * (m[2] ? unit[m[2].toLowerCase()] : 1))).concat(spoken)
 }
@@ -720,7 +722,7 @@ add: new days, each after a day of THE PLAN (0 for the start). Two after the sam
 remove: day numbers, only when TEAM wants a whole day gone.
 swap: pairs of days that change places, [[2,5]]. When TEAM names two days to swap, always do it, never ask. To swap back, name the same pair again.
 order: only for another reshuffle: every day number of THE PLAN once, in the new order.
-In a changed day, keep every line TEAM did not speak of, word for word, and take out everything about a stop that is removed, its description too. A new item is one line starting with "- ". A place TEAM adds always gets its own line in the text saying what they do there, never only a mention in the title. An added meal goes in meals; keep the meals already there. When TEAM takes a meal out, meals is what is left, and "none" when nothing is left (null leaves the old meals standing); then also give the inclusions without it ("Daily breakfast and dinner" becomes "Daily breakfast"). "No dinner, only breakfast" for the trip means that on every day that has a dinner. A meal, dinner or event that moves to another day leaves its old day, out of the text and out of meals. A day TEAM wants free holds nothing but leisure: every sight and boat ride of it goes, or moves where TEAM says. When the last day changes, it still ends with the transfer to the airport.
+In a changed day, keep every line TEAM did not speak of, word for word, and take out everything about a stop that is removed, its description too. Then set right what hung on that stop: an arrival or start time, "after" or "on the way back" (without the stop they arrive earlier; if you cannot work the time out, leave it out). A new item is one line starting with "- ". A place TEAM adds always gets its own line in the text saying what they do there, never only a mention in the title. An added meal goes in meals; keep the meals already there. When TEAM takes a meal out, meals is what is left, and "none" when nothing is left (null leaves the old meals standing); then also give the inclusions without it ("Daily breakfast and dinner" becomes "Daily breakfast"). "No dinner, only breakfast" for the trip means that on every day that has a dinner. A meal, dinner or event that moves to another day leaves its old day, out of the text and out of meals. A day TEAM wants free holds nothing but leisure: every sight and boat ride of it goes, or moves where TEAM says. When the last day changes, it still ends with the transfer to the airport.
 When a day's place is replaced, edit that day: write it from TEAM's words. Of the old text keep only the meals, the drive and the hotel check-in; every sight and stop goes, also those on the way. Then correct every other day that still names the old place as where the group starts or stays ("Nuwara Eliya to Bentota" becomes "Ella to Bentota"), and drop stops there that are in or near the old place.
 inclusions, exclusions: the whole final list as an array of strings when TEAM changes it, or when a line no longer fits the changed days (a boat ride or a town that is gone, "hotel in Colombo" when they now also sleep in Kandy), else null. A room or service TEAM charges extra for ("single room", "a separate room for the nurse") is one more line in inclusions, without its price and without the word "extra" in brackets. If something moves from one list to the other, correct both ("Visa & other charges" becomes "Other charges").
 tripTitle: a new short title for the trip, only when THE PLAN's title names a place, sight or length that is no longer right after your change; else null.
@@ -892,7 +894,8 @@ function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: 
   const added = price && w.price ? price.amount - w.price.amount : 0
   let off = 0
   // A percent is taken off the price the customer sees, margin included.
-  const discount = typedOff?.percent && price ? { ...typedOff, amount: Math.round((price.amount * typedOff.percent) / 100) } : typedOff
+  const discount = typedOff?.childOnly && typedOff.percent && w.price ? { ...typedOff, amount: Math.round((((childPrice ?? w.price.amount) + margin) * typedOff.percent) / 100) }
+    : typedOff?.percent && price ? { ...typedOff, amount: Math.round((price.amount * typedOff.percent) / 100) } : typedOff
   let whole = ''
   if (free && !guests) notes.push(`${free} free is not taken off: tell me how many adults travel in all, or the final total`)
   if ((guests || kidsFree) && price && w.price?.per === 'total') notes.push(`${guests ? `${guests} of ${w.adults}` : `${kidsFree} of ${w.children} children`} travels free, and the total you typed stays: type a new total if it should be less`)
@@ -914,7 +917,7 @@ function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: 
       whole += price.per === 'total' ? '' : `, ${rupees(total)} for all`
       off = sum
       price = { amount: total - off, per: 'total' }
-      notes.push(`the ${rupees(off)} discount is ${discount.times ? `${rupees(discount.amount)} for each of ${discount.times} children` : 'for one person'}, so the price is one total for everyone`)
+      notes.push(`the ${rupees(off)} discount is ${discount.times ? `${discount.percent ? `${discount.percent}%, ` : ''}${discount.times === 1 ? 'for the child only' : `${rupees(discount.amount)} for each of ${discount.times} children`}` : 'for one person'}, so the price is one total for everyone`)
     } else notes.push(`the discount of ${rupees(discount.amount)} for one person is not taken off: tell me how many people travel, or the final total`)
   } else if (discount && price) {
     // Children with a price of their own keep it: an amount off for everyone comes off the adults'.
@@ -1216,11 +1219,12 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   // One small question beside the big one, so no added wait. Its answer counts only when every figure was typed.
   const newText = plainAmounts(last ? thread.slice(at + 1).filter((l) => l.who === 'team').map((l) => l.text).join('\n') : teamText)
   // The first message with one amount in it has a price and nothing on top.
+  const ofChild = /\b(?:baby|infant|bachch\w*|kids?|child\w*)\b/i.test(newText)
   const sums = amountsIn(newText).filter((n) => n >= 100 && !(n >= 2020 && n <= 2099)).length
-  const keeper = last?.extras?.length || sums > (last ? 0 : 1) ? (async () => {
+  const keeper = last?.extras?.length || sums > (last || ofChild ? 0 : 1) || (ofChild && /%/.test(newText)) ? (async () => {
     const now = last?.extras ?? []
-    const user = `NOW\n${JSON.stringify(now)}\nTrip price: ${JSON.stringify(last?.price ?? null)}, travellers: ${JSON.stringify({ adults: last?.adults, children: last?.children, infants: last?.infants })}\n\nBEFORE\n${thread.slice(0, -1).filter((l) => l.who === 'team' || !l.sent).slice(-6).map(line).join('\n').slice(-3000)}\n\nNEW\n${thread[thread.length - 1].text}`
-    return parseExtras(await deps.ask(extrasPrompt(), user), now, amountsIn(newText), (last?.adults ?? 0) + (last?.children ?? 0))
+    const user = `NOW\n${JSON.stringify(now)}\nTrip price: ${JSON.stringify(last?.price ?? null)}, travellers: ${JSON.stringify({ adults: last?.adults, children: last?.children, infants: last?.infants })}\n\nBEFORE\n${thread.slice(0, last ? at + 1 : -1).filter((l) => l.who === 'team' || !l.sent).slice(-6).map(line).join('\n').slice(-3000)}\n\nNEW\n${last ? thread.slice(at + 1).filter((l, i, all) => l.who === 'team' || all.slice(0, i).some((x) => x.who === 'team')).map(line).join('\n') : thread[thread.length - 1].text}`
+    return parseExtras(await deps.ask(extrasPrompt(), user), now, amountsIn(newText), (last?.adults ?? 0) + (last?.children ?? 0), [...newText.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|per\s?cent|pct)/gi)].map((m) => Number(m[1])))
   })().catch(() => null) : Promise.resolve(null)
   let parsed = await read()
   if (parsed.intent === 'answer') {
@@ -1279,6 +1283,11 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     if (each && kids && amountsIn(each[1])[0] === parsed.discount.amount) parsed.discount = { amount: parsed.discount.amount, per: 'one', times: kids }
   }
   const paidOn = await keeper
+  if (paidOn?.child && !(parsed.childPrice && amountsIn(said).includes(parsed.childPrice))) parsed.childPrice = paidOn.child
+  if (paidOn?.childOff) {
+    const kids = parsed.children || last?.children || parsed.infants || last?.infants || 1
+    parsed.discount = { ...paidOn.childOff, amount: paidOn.childOff.amount ?? 0, per: 'one', times: kids, childOnly: true }
+  }
   // In the first message there is nothing to mistake for a second one: what either reading saw counts.
   if (paidOn && !base) {
     const seen = [...(parsed.extras ?? []), ...extrasIn(said).filter((x) => !readAs.includes(x.amount))]
@@ -1336,7 +1345,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
       if (parsed.discount && !now.includes(percent || amount || 0) && JSON.stringify(parsed.discount) !== JSON.stringify(base.discount)) parsed.discount = null
       // A new price is the price: an earlier discount was on the old one.
       const off = parsed.noDiscount || /\bdiscount\b[^,.;\n]{0,15}\b(?:cancel|hata\w*|remove|nahi+n?|mat|band)\b|\b(?:cancel|remove|no|without|bina)\b[^,.;\n]{0,15}\bdiscount\b/i.test(said)
-      if (off) parsed.discount = null
+      if (off && !paidOn?.childOff) parsed.discount = null
       else if (parsed.price?.amount === base.price?.amount) parsed.discount ??= base.discount ?? null
       else if (base.discount && !now.includes(base.discount.percent || base.discount.amount) && JSON.stringify(parsed.discount ?? base.discount) === JSON.stringify(base.discount)) {
         parsed.discount = null
@@ -1348,13 +1357,14 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
       const group = shown({ ...base, showPer: 'total' }).body.price
       const deal = [said, ...clausesOf(said)].filter((c) => /\bfinal\b|\bpe baat\b|\bpe done\b|\bdeal\b|\block(?:ed)?\b|\btay\b|\bsab (?:kuch )?(?:included?|mila)|\ball inclusive\b/i.test(c) && !/\b(?:costs?|net|per person|pp|each|discount)\b/i.test(c))
       const agreed = group?.per === 'total' ? deal.flatMap(amountsIn).find((n) => Math.abs(n - group.amount) < group.amount * 0.2) : undefined
-      const sum = agreed ?? (whole ? amountsIn(whole[1])[0] : 0)
+      const fixed = agreed ?? paidOn?.agreed ?? undefined
+      const sum = fixed ?? (whole ? amountsIn(whole[1])[0] : 0)
       if (sum >= 10_000 && base.price) {
         const seen = shown({ ...base, showPer: 'total' }).body.price
         const everyone = shown({ ...base, showPer: 'total', finalPrice: true, extras: null, discount: null }).body.price
-        if (base.price.amount !== sum || base.price.per !== 'total' || parsed.extras?.length || parsed.discount || agreed) {
+        if (base.price.amount !== sum || base.price.per !== 'total' || parsed.extras?.length || parsed.discount || fixed) {
           if (unread?.startsWith('I could not read the final price')) unread = null
-          if (agreed || (base.finalPrice && !/\b(?:cost|net)\b/i.test(said))) parsed.finalPrice = true
+          if (fixed || (base.finalPrice && !/\b(?:cost|net)\b/i.test(said))) parsed.finalPrice = true
           else if (!/\b(?:cost|net)\b/i.test(said) && (base.price.per !== 'total' || /chahiye|dikha|round|customer/i.test(said))
             && seen?.per === 'total' && (everyone?.per !== 'total' || Math.abs(sum - seen.amount) < Math.abs(sum - everyone.amount)) && Math.abs(sum - seen.amount) < seen.amount * 0.15) {
             parsed.finalPrice = true
@@ -1416,6 +1426,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   }
   parsed.startDate = nextSuchDate(parsed.startDate, teamText, today)
 
+  if (base && !base.noHotels && !/\bhotels?\b|\bskip\b/i.test(said)) parsed.declined = parsed.declined.filter((x) => x !== 'hotels')
   const declined = parsed.declined
   const asked = thread.some((l) => l.who === 'bot' && (l.sent || l.text === PDF_SENT || /Customer's name|Hotel names|Hotel class/.test(l.text)))
   let remarks: string[] = []
@@ -1430,10 +1441,13 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     parsed.days = plan.days
     parsed.title ??= plan.title
     parsed.inclusions = withUsual(parsed.inclusions, plan.inclusions)
+    if (!parsed.inclusions.some((x) => /\b(?:vehicle|cars?|coach|van|transfers?|transport\w*|driver)\b/i.test(x)) && !/\b(?:no|without|bina)\b[^,.;\n]{0,15}\b(?:car|cab|vehicle|transfers?|transport)\b/i.test(teamText)) parsed.inclusions = [...parsed.inclusions, 'Airport transfers and sightseeing by private air-conditioned vehicle with driver']
     parsed.exclusions = parsed.exclusions.length ? parsed.exclusions : plan.exclusions
     remarks = plan.team
   } else {
     // A draft is out: what it lacks is listed under it. A change is not the time to ask again.
+    // The step that keeps the extras has read them for certain: no question about one of them.
+    if (base && paidOn && !paidOn.unsure) parsed.questions = parsed.questions.filter((x) => !paidOn.list.some((e) => wordsShared(x, e)))
     const q = questionsFor(base ? { ...parsed, declined: DETAILS } : parsed, trips, teamText, today, asked, k !== null)
     if (q.questions.length > 0) return { kind: 'text', text: questionText(q) }
   }
@@ -1640,7 +1654,8 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   }
   remarks = remarks.map((x) => x.replace(/\bKNOWLEDGE\b/g, 'our travel file'))
   // Every amount in the message is in the price, or it is named here.
-  if (!unread && work.price) {
+  // A cost told beside "print 72000" is for us to know.
+  if (!unread && work.price && !(!base && parsed.finalPrice)) {
     const used = [work.price.amount, work.childPrice, work.margin, work.discount?.amount, work.discount?.percent, ...(work.extras ?? []).map((x) => x.amount), s.body.price?.amount, base?.discount?.amount, ...(base?.extras ?? []).flatMap((x) => [x.amount, extraSum(x, (base!.adults ?? 0) + (base!.children ?? 0))]), ...amountsIn(all)]
     const loose = [...said.matchAll(/\d[\d,]*(?:\.\d+)?\s*(?:%|k\b|lakhs?\b|lacs?\b|l\b)?/gi)].flatMap((m) => {
       const n = m[0].includes('%') ? Number(m[0].replace(/[%,\s]/g, '')) : amountsIn(m[0])[0]
@@ -1655,9 +1670,11 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     remarks.push(`you wrote a flight at ${hour}, and the plan does not name it: check that day's start and the drive to the airport`)
   }
   const view = (w: Work): PdfBody => ({ ...w, price: shown(w).body.price, notes: w.childPrice != null ? `child price ${shown(w).body.notes}` : w.notes })
+  if (edit?.changed) edit.changed = edit.changed.split(/(?<=[.;])\s+/).filter((x) => !/\bhandled (?:elsewhere|separately)\b/i.test(x)).join(' ') || null
   const changes = base ? changesBetween(view(base), view(work), edit?.changed ?? null) : []
   if (base && work.noHotels && !base.noHotels) changes.push('hotels removed')
-  const go = parsed.approve || parsed.skip
+  // An old "skip" further up is no go-ahead for this change.
+  const go = parsed.approve || (parsed.skip && !(base && !/\b(?:skip|make|bana\w*|bhej\w*|send|chhod\w*|chod\w*|go ahead|without|bina)\b/i.test(said)))
   if (base && changes.length === 0) {
     if (go && !left) return makePdf(work, null)
     return { kind: 'text', text: edit?.question ?? (left && `Not done: ${left}`) ?? 'I did not find anything to change. Please say it with the day, for example: "day 3: remove the boat ride", or type the whole day as you want it.' }
