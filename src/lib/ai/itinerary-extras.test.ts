@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { namesHeads, notOnRequest, parseExtras, type Extra } from './itinerary-extras'
+import { namesHeads, notOnRequest, parseExtras, withoutTwins, type Extra } from './itinerary-extras'
 
 const jeep: Extra = { what: 'jeep safari', amount: 900, per: 'person', heads: 4 }
 const say = (list: object[], unsure: string | null = null) => JSON.stringify({ list, unsure })
@@ -37,4 +37,27 @@ describe('what the customer reads of a paid extra', () => {
     expect(namesHeads('Desert jeep safari for 4 travellers', [{ ...jeep, heads: undefined }], 6)).toBe('Desert jeep safari')
     expect(namesHeads('Hotel stay', [jeep], 6)).toBe('Hotel stay')
   })
+})
+
+describe('children who do not pay the same', () => {
+  const kids = [{ count: 2, amount: 11000, percentOff: 5 }, { count: 1, amount: 5000 }]
+  it('takes figures typed now or earlier, and nothing else', () => {
+    expect(parseExtras(JSON.stringify({ list: [], kids }), [], [5000], 5, [], [11000, 5])?.kids).toEqual(kids)
+    expect(parseExtras(JSON.stringify({ list: [], kids }), [], [5000], 5)?.kids).toBeNull()
+  })
+})
+
+it('names one thing once', () => {
+  expect(withoutTwins(['Boat trip to Pigeon Island for 2 travellers', 'Hotel stay', 'Pigeon Island boat trip for 2 travellers', 'Extra bed for the two children', 'Extra bed for kids for 2 travellers']))
+    .toEqual(['Boat trip to Pigeon Island for 2 travellers', 'Hotel stay', 'Extra bed for the two children'])
+})
+
+it('charges an added traveller once', () => {
+  expect(parseExtras(JSON.stringify({ list: [{ what: 'one more child', amount: 30000, per: 'person', heads: null, withMargin: true }] }), [], [30000], 4)?.list)
+    .toEqual([{ what: 'one more child', amount: 30000, per: 'total', withMargin: true }])
+})
+
+it('puts the margin on the traveller, not on the visa too', () => {
+  const list = [{ what: 'one more child', amount: 30000, per: 'total', withMargin: true }, { what: 'visa for one more child', amount: 2400, per: 'total', withMargin: true }]
+  expect(parseExtras(JSON.stringify({ list }), [], [30000, 2400], 4)?.list.map((x) => Boolean(x.withMargin))).toEqual([true, false])
 })

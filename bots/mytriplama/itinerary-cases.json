@@ -2146,5 +2146,75 @@
         ]
       }
     ]
+  },
+  {
+    "name": "77 children at two prices",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary goa 3N4D, Naik family, 4 adults 2 kids 8 aur 10 saal, 19 feb. d1 goa arrival. d2 north goa forts. d3 beach day. d4 drop. adult 20000 cost, kid 11000",
+        "kind": "draft",
+        "has": [
+          "23,000",
+          "14,000"
+        ]
+      },
+      {
+        "say": "dono bachcho ko 5% off",
+        "has": [
+          "1,18,600 total"
+        ]
+      },
+      {
+        "say": "ek aur bachcha 3 saal, uska cost 5000, usko koi discount nahi",
+        "has": [
+          "1,26,600 total",
+          "3 children"
+        ]
+      },
+      {
+        "say": "adult cost 21000 kar do",
+        "has": [
+          "1,30,600 total"
+        ]
+      },
+      {
+        "say": "day 3 me cake on request likho",
+        "has": [
+          "1,30,600 total"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "78 items inside an agreed total",
+    "margin": 3000,
+    "turns": [
+      {
+        "say": "/itinerary sri lanka 5 nights, Joshi, 4 adults, 8 feb, 4 star, 50000 pp cost",
+        "kind": "draft",
+        "has": [
+          "53,000"
+        ]
+      },
+      {
+        "say": "candle light dinner bentota me 6000 total. customer 2,15,000 pe agree hua sab milake",
+        "has": [
+          "2,15,000 total",
+          "ncluded\\*[^*]*andle ?light dinner"
+        ],
+        "not": [
+          "andle[^\\n]*\\n?- [^\\n]*andle[^\\n]*on request",
+          "2,21,000"
+        ]
+      },
+      {
+        "say": "usme 2 cap jackets 1000 total bhi add karo, 2,20,000 me baat pakki",
+        "has": [
+          "2,20,000 total",
+          "ncluded\\*[^*]*acket"
+        ]
+      }
+    ]
   }
 ]

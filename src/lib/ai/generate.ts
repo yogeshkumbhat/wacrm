@@ -1,5 +1,5 @@
 import { humanizeReply, onlyTheReply } from './plain-text'
-import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, smallHoldFault, templeFault } from './plan-days'
+import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, lostStopFault, nightsSumFault, passedStartFault, planDaysFault, smallHoldFault, templeFault } from './plan-days'
 import { IGNORE_SENTINEL } from './auto-message'
 import {
   AiError,
@@ -32,7 +32,7 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
   try {
     const ask = (prompt: string) => callProvider(config.provider, config.model, config.apiKey, prompt, messages)
     let result = await ask(systemPrompt)
-    const fault = [passedStartFault(result.text), nightsSumFault(result.text), planDaysFault(result.text), templeFault(result.text)].filter(Boolean).join('\n')
+    const fault = [passedStartFault(result.text), nightsSumFault(result.text), planDaysFault(result.text), templeFault(result.text), lostStopFault(result.text, messages)].filter(Boolean).join('\n')
     const hold = smallHoldFault(result.text, messages)
     if (fault || hold) {
       // Written once more with what was wrong named. If that fails, the first answer still goes out.

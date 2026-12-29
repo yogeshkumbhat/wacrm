@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, nightsSumFault, passedStartFault, planDaysFault, smallHoldFault, templeFault } from './plan-days'
+import { dropLinkWarning, dropOneNightOffer, dropRepeatedKandyOffer, fixMoney, lostStopFault, nightsSumFault, passedStartFault, planDaysFault, smallHoldFault, templeFault } from './plan-days'
 
 const nights = 'Kandy 2N · Ella 1N · Yala 1N · Mirissa 1N · Colombo 1N'
 
@@ -116,5 +116,29 @@ describe('smallHoldFault', () => {
   })
   it('75% is not what is left', () => {
     expect(fixMoney('Baaki payment: approx Rs 76,500 (trip ka 75%)', [{ role: 'assistant', content: '2 adults: Rs 51,000 each (Rs 1,02,000)' }])).toContain('Rs 76,000')
+  })
+})
+
+describe('lostStopFault', () => {
+  const chat = (say: string) => [{ role: 'assistant', content: 'Kandy 2N \u00b7 Yala 1N \u00b7 Mirissa 2N' }, { role: 'user', content: say }]
+  it('names a stop that went without a word', () => {
+    expect(lostStopFault('Kandy 2N \u00b7 Ella 2N \u00b7 Bentota 1N', chat('ok add ella'))).toContain('no Yala and Mirissa')
+    expect(lostStopFault('Kandy 2N \u00b7 Yala 1N \u00b7 Mirissa 2N', chat('ok add ella'))).toContain('asked for Ella')
+  })
+  it('is silent when it was said or asked for', () => {
+    expect(lostStopFault('Yala goes, so there is time for Ella.\nKandy 2N \u00b7 Ella 1N \u00b7 Mirissa 2N', chat('ok add ella'))).toBeNull()
+    expect(lostStopFault('Kandy 3N \u00b7 Mirissa 2N', chat('yala nahi chahiye'))).toBeNull()
+    expect(lostStopFault('The balance is due by 7 February.', chat('when to pay'))).toBeNull()
+  })
+})
+
+describe('an unusual beach and a date in a sum', () => {
+  it('no hand off for Tangalle', () => {
+    expect(smallHoldFault('Our travel expert will design a plan and share the quote here. [[HANDOFF]]', [{ role: 'user', content: '2 friends, tangalle and yala, 5 nights 24 march, comfort' }])).toContain('No hand off')
+    expect(smallHoldFault('Our expert will share the plan. [[HANDOFF]]', [{ role: 'user', content: 'tangalle 3 nights' }])).toBeNull()
+  })
+  it('leaves the start date in "45 days before"', () => {
+    const chat = [{ role: 'assistant', content: 'Your trip is from 24 March 2027' }]
+    expect(fixMoney('The balance is due 45 days before 24 March 2027.', chat)).toBe('The balance is due 45 days before 24 March 2027.')
   })
 })

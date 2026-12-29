@@ -144,11 +144,13 @@ export function fixMoney(text: string, chat: { role: string; content: string }[]
   const due = new Date(Math.max(time(start) - 45 * DAY, today + 3 * DAY))
   const right = `${due.getUTCDate()} ${months[due.getUTCMonth()].replace(/^./, (c) => c.toUpperCase())} ${due.getUTCFullYear()}`
   out = out.replace(new RegExp(`(\\b(?:[Bb]alance|[Bb]aa?ki)\\b[^.\\n]{0,60}?)${dateRe}`, 'g'), (whole, before: string, d: string, m: string, y: string) =>
-    /\bdue\b|\bby\b|\btak\b|\bbefore\b/i.test(whole + text.slice(text.indexOf(whole) + whole.length, text.indexOf(whole) + whole.length + 5)) && `${d} ${m} ${y}` !== right ? `${before}${right}` : whole)
+    // "45 days before 7 February": that date is the start or the due day in a sum, not to be moved.
+    !/\bdays?\s+(?:before|prior to|pehle)\s*$/i.test(before) && /\bdue\b|\bby\b|\btak\b|\bbefore\b/i.test(whole + text.slice(text.indexOf(whole) + whole.length, text.indexOf(whole) + whole.length + 5)) && `${d} ${m} ${y}` !== right ? `${before}${right}` : whole)
   return out
 }
 
 const SMALL = /\b(?:car seat|child seat|cot|milk|vegan|vegetarian|jain|halal|meals?|food|pool|gym|spa|wi-?fi|jeeps?|zoom lens|lens|adults[- ]only|quiet|drive time|driving time|kitna time|cake|decoration|balcony|sea view)\b/i
+const NO_HOTEL = /\b(?:tangalle|unawatuna|hiriketiya|hikkaduwa|weligama|galle|sigiriya|dambulla|negombo|colombo|trincomalee|pasikudah|arugam|udawalawe|habarana)\b/i
 const BIG = /\b(?:visa|passport|doctor|refund|cancell?|complain\w*|sorry|photo|voice|invoice|extra bed|third adult|(?:3|three|5|five|7|seven) adults|own room|single room|rest of the price|final price|extra night|discount|already booked|your booking with|unmarried|call you|pregnan\w*|wheelchair)\b/i
 
 /** A pool, a car seat or vegan food never stops a sale: the team checks it, and the chat and the link go on. */
@@ -156,6 +158,30 @@ export function smallHoldFault(reply: string, chat: { role: string; content: str
   if (reply.includes('[[PAYLINK')) return null
   const last = chat.filter((m) => m.role === 'user').pop()?.content ?? ''
   const holds = reply.includes('[[HANDOFF]]') || /\bwait\b[^.\n]{0,25}\b(?:pay\w*|payment)\b|payment[^.\n]{0,30}\b(?:ruk\w*|wait)\b/i.test(reply)
+  const nights = Number(/\b(\d{1,2})\s*(?:nights?|raat|n\b)/i.exec(last)?.[1] ?? 5)
+  const place = NO_HOTEL.test(last) && nights >= 4 && nights <= 14 && !/\b(?:call|human|agent|person|someone)\b/i.test(last)
+  if (holds && place && !BIG.test(`${reply}\n${last}`)) return 'A stop with no hotel on our list never hands the chat over. Give the route with the nights, the hotel we have for the other stops, "our team will confirm the hotel" for this one, and the usual price, in this message. No hand off.'
   if (!holds || !SMALL.test(`${reply}\n${last}`) || BIG.test(`${reply}\n${last}`)) return null
   return 'Your answer stopped the chat or the payment for something small (food, a car seat, a pool, a jeep, a drive time, a quiet hotel). That never holds anything back. Say in one sentence that our team will confirm it here, do not hand off, and go on in the same message: with the payment instruction when they asked for the link and gave name and email, otherwise with the answer or the plan and the next step. What they dropped ("forget it", "chhodo") is closed: do not mention it.'
+}
+
+/** A stop of the last plan that is gone from the new one, and neither side said a word about it. */
+export function lostStopFault(reply: string, chat: { role: string; content: string }[]): string | null {
+  const now = routeIn(reply)
+  if (now.length < 2 && !/\d ?N\b/.test(reply)) return null
+  if (!now.length) return null
+  const before = chat.filter((m) => m.role === 'assistant').map((m) => routeIn(m.content)).filter((r) => r.length).pop()
+  const last = chat.filter((m) => m.role === 'user').pop()?.content ?? ''
+  const key = (p: string) => p.split(' ')[0].toLowerCase()
+  const here = now.map((r) => key(r.place))
+  // The new plan may name the stop only to say that it goes.
+  const told = reply.split('\n').filter((l) => /\b(?:instead|left out|leaves? out|taken? out|takes? out|dropp?\w*|remov\w*|skip\w*|without|out,? so|hata\w*|nikal\w*|jagah|chhod\w*|goes|swap\w*)\b/i.test(l)).join(' ').toLowerCase()
+  const gone = (before ?? []).map((r) => key(r.place)).filter((p) => !here.includes(p) && !told.includes(p) && !last.toLowerCase().includes(p))
+  const asked = [...last.matchAll(/\b(?:add|include|want|chahiye)\b[^.;\n?]{0,40}/gi)].map((m) => m[0].toLowerCase()).join(' ')
+  const missing = ['kandy', 'ella', 'yala', 'mirissa', 'bentota', 'sigiriya', 'galle', 'nuwara'].filter((p) => new RegExp(`\\b${p}\\b`).test(asked) && !here.includes(p) && !told.includes(p) && !/\b(?:no|not|dont|don't|without|remove|drop|skip)\b/i.test(last))
+  const name = (l: string[]) => [...new Set(l)].map((p) => p[0].toUpperCase() + p.slice(1)).join(' and ')
+  return [
+    gone.length && `Your new plan has no ${name(gone)}, which the last plan had, and you did not say so. Keep it if the customer did not ask to drop it and the nights allow it. If it has to go, say in one plain sentence that it goes and why.`,
+    missing.length && `The customer asked for ${name(missing)}, and the plan does not have it: put it in, or say plainly why it cannot be.`,
+  ].filter(Boolean).join('\n') || null
 }

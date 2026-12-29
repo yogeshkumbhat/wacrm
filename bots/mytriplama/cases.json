@@ -5573,5 +5573,77 @@
         "wait with"
       ]
     }
+  },
+  {
+    "name": "r19 father 70, kids want safari and beach",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "Ella in, Yala and Mirissa stay",
+    "messages": [
+      [
+        "user",
+        "sri lanka 7 nights, 4 adults 2 kids 8 and 11, 20 february 2027, comfort. kids want safari and beach"
+      ],
+      [
+        "assistant",
+        "Here is your plan:\n\n*Sri Lanka, 7 Nights / 8 Days, from 20 February 2027*\nKandy 2N · Yala 1N · Mirissa 2N · Bentota 2N\n\n- 4 adults, sharing: approx Rs 78,000 each (Rs 3,12,000)\n\nShall we go ahead?"
+      ],
+      [
+        "user",
+        "ok add ella. my father 70 is one of the 4, he is fit, dont remove anything for him"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Ella \\dN",
+        "Yala \\dN",
+        "Mirissa \\dN"
+      ]
+    }
+  },
+  {
+    "name": "r19 tangalle and yala",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "route and price, no hand off",
+    "messages": [
+      [
+        "user",
+        "2 friends, tangalle and yala, 5 nights 24 march 2027, comfort. landing 5 am"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Tangalle \\dN",
+        "59,000"
+      ]
+    }
+  },
+  {
+    "name": "r19 small child, pool",
+    "tags": [
+      "Customer"
+    ],
+    "expect": "one or two stops, Bentota",
+    "messages": [
+      [
+        "user",
+        "sri lanka 5 nights 2 adults 1 kid 5 yrs, 10 march 2027 comfort. hotel me swimming pool hai? my son only wants that. plan bhejo"
+      ]
+    ],
+    "checks": {
+      "handoff": false,
+      "has": [
+        "Bentota \\dN"
+      ],
+      "not": [
+        "Yala \\dN",
+        "\\dN[^\\n]*\\dN[^\\n]*\\dN"
+      ]
+    }
   }
 ]
