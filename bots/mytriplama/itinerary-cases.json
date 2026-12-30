@@ -605,7 +605,7 @@
         "kind": "draft",
         "has": [
           "5 nights / 6 days",
-          "Still needed: .*name.*date.*adults.*cost",
+          "Still needed: .*name.*date.*adults",
           "3 star.*or.*4 star"
         ]
       },
@@ -2213,6 +2213,227 @@
         "has": [
           "2,20,000 total",
           "ncluded\\*[^*]*acket"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "79 only the margin, then a budget",
+    "margin": 4000,
+    "turns": [
+      {
+        "say": "/itinerary Rahul, srilanka 5n 12feb 2adults 4star 6000pp",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹6,000 margin",
+          "as your margin"
+        ],
+        "not": [
+          "₹10,000 per person"
+        ]
+      },
+      {
+        "say": "client is asking for 50000 pp, what can be done?",
+        "kind": "text",
+        "has": [
+          "Client's budget: ₹50,000",
+          "3 star hotels"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "text",
+        "has": [
+          "Which one"
+        ]
+      },
+      {
+        "say": "ok do 3 star",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹6,000 margin"
+        ],
+        "not": [
+          "₹50,000 per person"
+        ]
+      },
+      {
+        "say": "margin 4500 kar do",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹4,500 margin"
+        ],
+        "not": [
+          "extra is in"
+        ]
+      },
+      {
+        "say": "add one adult more",
+        "kind": "draft",
+        "has": [
+          "3 adults",
+          "estimated cost \\+ ₹4,500"
+        ],
+        "not": [
+          "third bed or a single"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "80 margin named, no amount at all",
+    "margin": 4000,
+    "turns": [
+      {
+        "say": "/itinerary Meera, Sri Lanka 6N, 3 march, 2 adults 1 child, 3 star, margin 7000",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹7,000 margin",
+          "Child"
+        ],
+        "not": [
+          "Still needed"
+        ]
+      },
+      {
+        "say": "remove price",
+        "kind": "draft",
+        "has": [
+          "price removed"
+        ]
+      },
+      {
+        "say": "swap day 2 and 3",
+        "kind": "draft",
+        "has": [
+          "Changed"
+        ],
+        "not": [
+          "Price in the PDF"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "81 no price typed, then the real cost",
+    "margin": 4000,
+    "turns": [
+      {
+        "say": "/itinerary Karan, Sri Lanka 5N, 10 march, 2 adults, 4 star",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹4,000 margin"
+        ],
+        "not": [
+          "Still needed"
+        ]
+      },
+      {
+        "say": "hotel rates aa gaye, cost 61000 pp",
+        "kind": "draft",
+        "has": [
+          "₹61,000 cost \\+ ₹4,000 margin"
+        ],
+        "not": [
+          "estimated cost"
+        ]
+      },
+      {
+        "say": "customer 1,20,000 total bol raha hai, kya ho sakta hai?",
+        "kind": "text",
+        "has": [
+          "Client's budget: ₹60,000 per person",
+          "margin"
+        ]
+      },
+      {
+        "say": "chalo final 60000 pp pe done",
+        "kind": "draft",
+        "has": [
+          "₹60,000 per person",
+          "below our cost"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "82 budget in the first message, saved trip",
+    "margin": 4000,
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 5N, Priya, 20 feb, 2 adults, 4 star, margin 5000, client budget 55000 each",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹5,000 margin",
+          "Client's budget: ₹55,000"
+        ],
+        "not": [
+          "extra is in"
+        ]
+      },
+      {
+        "say": "3 star karke 1 raat kam karo, day 4 hatao",
+        "kind": "draft",
+        "has": [
+          "4 nights",
+          "estimated cost \\+ ₹5,000"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": []
+      }
+    ]
+  },
+  {
+    "name": "83 cheaper without a figure, discount stays a discount",
+    "margin": 4000,
+    "turns": [
+      {
+        "say": "/itinerary Dev, Sri Lanka 5N, 11 feb, 4 adults, 4 star, 8000 margin",
+        "kind": "draft",
+        "has": [
+          "estimated cost \\+ ₹8,000 margin"
+        ]
+      },
+      {
+        "say": "aur sasta kaise ho sakta hai?",
+        "kind": "text",
+        "has": [
+          "bring the price down",
+          "3 star hotels"
+        ]
+      },
+      {
+        "say": "2000 discount",
+        "kind": "draft",
+        "has": [
+          "₹2,000 discount"
+        ],
+        "not": [
+          "Client's budget"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf",
+        "has": []
+      }
+    ]
+  },
+  {
+    "name": "84 a place without rates still needs the cost",
+    "margin": 4000,
+    "turns": [
+      {
+        "say": "/itinerary Goa 3N Vikas 6 feb 2 adults\nDay 1 arrive\nDay 2 south goa\nDay 3 beach\nDay 4 leave",
+        "kind": "text",
+        "has": [
+          "cost"
+        ],
+        "not": [
+          "estimated"
         ]
       }
     ]

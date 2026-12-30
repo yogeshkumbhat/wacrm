@@ -10,6 +10,7 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { askModel, itineraryTurn, doneText, PDF_SENT, type SiteTrip, type ThreadLine } from '../../src/lib/ai/itinerary'
+import { costRates } from '../../src/lib/ai/itinerary-cost'
 import { decrypt } from '../../src/lib/whatsapp/encryption'
 import type { AiConfig } from '../../src/lib/ai/types'
 
@@ -47,6 +48,7 @@ async function main() {
         trips: async () => trips,
         knowledge: async () => knowledge,
         margin: c.margin ?? 0,
+        rates: (place) => costRates(place),
         make: async (b) => {
           body = b
           const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(b) })

@@ -28,6 +28,7 @@ import { nowLineForPrompt } from '../../src/lib/ai/demo-booking'
 import { tagPromptLines } from '../../src/lib/ai/contact-tags'
 import { confirmBeforeLink, needsPerson, parsePayLink, PAYLINK_FALLBACK_TEXT, PAYLINK_PROMPT, tripYearLine } from '../../src/lib/ai/payment-link'
 import { generateReply } from '../../src/lib/ai/generate'
+import { costRates } from '../../src/lib/ai/itinerary-cost'
 import { decrypt } from '../../src/lib/whatsapp/encryption'
 import type { AiConfig, ChatMessage } from '../../src/lib/ai/types'
 
@@ -56,7 +57,7 @@ async function team(chat: string, text: string): Promise<string[]> {
   const thread = [...old, { who: 'team' as const, text }]
   teams.set(chat, thread)
   const r = await itineraryTurn(thread, {
-    ask: askModel({ ...config, fallback: { provider: config.provider, model: config.model, apiKey: config.apiKey } }, (x) => count(x.usage)), trips, margin, knowledge: async () => knowledge,
+    ask: askModel({ ...config, fallback: { provider: config.provider, model: config.model, apiKey: config.apiKey } }, (x) => count(x.usage)), trips, margin, rates: (place) => costRates(place), knowledge: async () => knowledge,
     make: async (b) => {
       const res = await fetch(site, { method: 'POST', headers, body: JSON.stringify(b) })
       if (!res.ok) throw new Error(`site ${res.status} ${await res.text()}`)

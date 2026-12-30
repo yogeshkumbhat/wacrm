@@ -20,9 +20,12 @@
  * draft or PDF held is kept in memory (`sentBodies`), so "ok" prints exactly what was shown;
  * after a restart a new draft is shown first, never an unseen PDF.
  *
- * The amount TEAM types is our cost: ITINERARY_MARGIN_PP (server .env) is added per person,
- * unless they call it the final price. Cost and margin are only ever in the note to TEAM.
+ * Where we have cost rates (./itinerary-cost.ts) TEAM types only their margin, or nothing: the
+ * cost is worked out here. Elsewhere, or with the word "cost", the amount TEAM types is our cost.
+ * ITINERARY_MARGIN_PP (server .env) is the usual margin per person. "final price" is printed as
+ * typed. Cost and margin are only ever in the note to TEAM.
  */
+import { costRates, costTier, estimateCost, starsOf, TIERS, type CostRates, type Tier } from './itinerary-cost'
 import { extrasPrompt, namesHeads, notOnRequest, parseExtras, speaksOf, withoutTwins, wordsShared, type Extra, type KidsPrice } from './itinerary-extras'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
@@ -85,12 +88,19 @@ export interface PdfBody {
   notes: string | null
 }
 
+/** What the client wants to pay, or null when TEAM only asks how to make it cheaper. */
+interface Budget { amount: number | null; per: 'person' | 'couple' | 'total' }
+
 /**
  * A PDF in the making. `hotels` are only those TEAM named (ours are looked up when it is
  * shown), and `price` is the amount TEAM typed, before the margin.
  */
 export interface Work extends PdfBody {
   finalPrice?: boolean
+  /** `price` (and a child's) is our own estimate, worked out again whenever the trip changes. */
+  estimated?: boolean
+  /** TEAM wants no price in the PDF. */
+  noPrice?: boolean
   /** What one child costs, when TEAM gave it apart. The margin is added to it too. 0 is free. */
   childPrice?: number | null
   /** Taken off the price in the PDF, in the price's own basis when `per` is null. */
@@ -141,6 +151,9 @@ export interface ParsedRequest {
   freeKids?: number | null
   extras?: Extra[] | null
   margin: number | null
+  /** The margin is for the whole group, not per person. */
+  marginTotal?: boolean
+  budget?: Budget | null
   discount: Discount | null
   showPer: ShowPer | null
   /** Wishes of the last message that fit no field and are not about the plan. */
@@ -213,10 +226,10 @@ export const USAGE_TEXT = [
   'Send the trip after the command, in any order.',
   '',
   '*I plan it (places we have a knowledge base for):*',
-  '/itinerary Rahul, Sri Lanka 6N, from 12 Feb, 2 adults, 4 star, 85000 pp',
+  '/itinerary Rahul, Sri Lanka 6N, from 12 Feb, 2 adults, 4 star, margin 6000 pp',
   '',
   '*A saved trip:*',
-  '/itinerary saved Sri Lanka 5N, Rahul, 12 Feb, 2 adults, 85000 pp',
+  '/itinerary saved Sri Lanka 5N, Rahul, 12 Feb, 2 adults, 4 star, margin 6000 pp',
   '',
   '*Your own plan:*',
   '/itinerary Neha, Bali, 12 Feb, 2 adults, 60000 pp',
@@ -224,7 +237,9 @@ export const USAGE_TEXT = [
   'Day 2: Rice terraces, swing',
   '',
   'You get a draft first. Type any change ("swap day 2 and 3", "add Ella"), or *ok* for the PDF.',
-  'The price you type is our cost, I add the margin. To print it as it is, say "final price 90000".',
+  '*Price:* for Sri Lanka I work out the cost, you type only your margin ("margin 6000 pp"). Nothing typed: the usual margin.',
+  'If you have the real cost, type "cost 61000 pp" and I add the margin. To print an amount as it is, say "final price 90000".',
+  'Client has a budget? Type "client is asking for 50000 pp, what can be done?"',
   '/trips shows the saved trips.',
 ].join('\n')
 
@@ -283,7 +298,7 @@ export function itineraryPrompt(trips: SiteTrip[], today: string, open = '', pla
 You read a chat between TEAM (our staff) and BOT (you, earlier). Return the request as it stands after the LAST message: later messages change earlier ones, and everything not changed stays.
 
 Reply with ONE JSON object and nothing else:
-{"intent":"make","answer":null,"planChange":false,"replan":false,"approve":false,"saved":false,"finalPrice":false,"childPrice":null,"free":null,"freeKids":null,"extras":null,"margin":null,"discount":null,"showPer":null,"unhandled":null,"skip":false,"declined":[],"questions":[],"tripId":null,"title":null,"destination":null,"customerName":null,"startDate":null,"nights":null,"adults":null,"children":null,"infants":null,"tier":null,"days":[],"hotels":[],"price":null,"inclusions":[],"exclusions":[],"notes":null}
+{"intent":"make","answer":null,"planChange":false,"replan":false,"approve":false,"saved":false,"finalPrice":false,"childPrice":null,"free":null,"freeKids":null,"extras":null,"margin":null,"marginPer":"person","budget":null,"discount":null,"showPer":null,"unhandled":null,"skip":false,"declined":[],"questions":[],"tripId":null,"title":null,"destination":null,"customerName":null,"startDate":null,"nights":null,"adults":null,"children":null,"infants":null,"tier":null,"days":[],"hotels":[],"price":null,"inclusions":[],"exclusions":[],"notes":null}
 
 intent: "answer" when the last message only asks something about the saved trips or their hotels, days or inclusions, or about the places, drives and facts of a trip ("which Bhutan trips do we have?", "what is on day 3?", "which hotels do we use in Ella?", "how long is Kandy to Sigiriya, can it be done in a day?"): put a short, plain answer in "answer", from what is given below or the draft in the chat only; if it is not there, say you do not have it. "[sent the itinerary PDF]" in the chat means that PDF went out. When TEAM asks what became of something they wanted and it was not done ("discount ka kya hua?"), that is "make": do it now. "none" only when the last message does not concern the itinerary at all or asks for nothing (thanks, ok, small talk, a different subject). Otherwise "make".
 planChange: true when TEAM wants something in the day plan or the lists other than it stands: a day, place, stop or meal added, removed, moved or replaced, or an inclusion or exclusion changed. Another step makes that change, so only report it here. A new date, price, name, hotel, hotel class, traveller count or trip length alone is false.
@@ -313,16 +328,17 @@ extras: rupees TEAM adds on top of the price, one for each thing: "nurse ka alag
 discount: {"amount":2000,"per":null}, when TEAM wants rupees taken off the price ("2000 discount de do", "1000 off per head"). per is "person", "couple" or "total" only if they said so, and add "child":true when the children get it too ("bachche ka bhi 1000 kam", then keep the adults' discount as it was); per is "one" when it is for one of the travellers only ("mother ke liye 5000 discount", "5000 off for the senior"), else null. price stays the amount before it: never subtract. A discount in percent, also when they ask whether it can be given ("customer 5% maang raha hai, de sakte hai kya?"), is {"percent":5,"per":null}: never work out the rupees, never ask. {"amount":0,"per":null} when TEAM cancels an earlier discount or wants the same price for all again. Else null.
 showPer: "person", "couple" or "total", only when TEAM wants the price SHOWN that way and types no new amount for it ("show it per couple", "per couple price dikhao", or "yes" to that question of BOT), and "total" when the children's price is not to stand apart ("bachche ka alag mat likho", "child price hatao, sirf total"). price stays as it was typed. Else null.
 unhandled: go through the last message wish by wish. Name here, under 15 words, a wish that fits none of these fields and is not about the day plan. Never plan changes, never something you put in a field, never a remark that something must stay private, and for a detail of a wish ("for 4 people only") name just that detail. Usually null.
-margin: rupees per person, only when TEAM names their own margin in rupees for this trip; else null.
+margin: rupees, only when TEAM names their own margin or profit in rupees for this trip ("margin 6000", "6000 margin rakho", "mera 8000 pp"); else null. It is never also the price. marginPer: "total" when that margin is for the whole group, else "person".
+budget: what the CLIENT wants to pay or can spend, when TEAM tells you ("client is asking for 50000 pp", "customer 1 lakh total bol raha hai, kya ho sakta hai?", "budget 45k each", "can we do it in 48000?"): {"amount":50000,"per":"person"}; per is "person", "couple" or "total", "person" when they do not say. {"amount":null,"per":"person"} when TEAM only asks how to bring the price down or what cheaper options there are. intent is then "make", the amount is in no other field, and you ask nothing about it. A price that is settled ("done at 50000", "final 50000", "print 50000") is not a budget. Else null.
 inclusions, exclusions: only for a typed plan: what TEAM listed, and in inclusions also what they said is part of the trip anywhere in the message, one line each (hotel, breakfast, airport transfers, a tour, a ticket they call included). Never add one they did not write. [] for a saved trip.
 notes: only something TEAM wants the customer to read that fits nowhere else, such as "passports must be valid for 6 months" or "the group leader travels free" (when TEAM says one of them pays nothing). Never flight or landing times, ages, health, or what kind of client it is: those are for us. Never what TEAM wants in the plan (places, stops, pace: those are for the plan), and never a price. Else null.
 
-After BOT sent a draft or a PDF, its line shows the fields it was made from. Copy every one the later messages do not change: name, dates, travellers, price, childPrice, free, discount, showPer, hotels, notes. If TEAM takes one out, leave it null and name it in declined; children taken out is 0.
+After BOT sent a draft or a PDF, its line shows the fields it was made from. Copy every one the later messages do not change: name, dates, travellers, price, childPrice, free, discount, showPer, hotels, notes. If TEAM takes one out, leave it null and name it in declined; children taken out is 0. Where the line says "estimated":true, its price and childPrice are our own estimate: leave both null unless TEAM types a new amount.
 
 Rules:
 - Use only what TEAM wrote and the saved trips. Never add a sight, hotel, meal, price or promise of your own.
 - Fix spelling and write clear, simple English, also when TEAM writes Hindi or Hinglish. Keep names of people, places and hotels.
-- Our cost, margin, vendor names or rates, and remarks meant for the team are internal: put them in no field but price, finalPrice, margin and discount.
+- Our cost, margin, vendor names or rates, and remarks meant for the team are internal: put them in no field but price, finalPrice, margin, budget and discount.
 - No emoji and no long dashes.
 
 Saved trips:
@@ -375,6 +391,8 @@ export function parseModelRequest(raw: string): ParsedRequest | null {
       return amount ? [{ amount, per: obj(x).per === 'person' ? 'person' : 'total' }] : []
     }) : null,
     margin: int(j.margin),
+    marginTotal: j.marginPer === 'total',
+    budget: j.budget && typeof j.budget === 'object' ? { amount: int(obj(j.budget).amount) || null, per: (['person', 'couple', 'total'] as const).find((x) => x === obj(j.budget).per) ?? 'person' } : null,
     discount: Number(obj(j.discount).percent) > 0 && Number(obj(j.discount).percent) < 50
       ? { percent: Number(obj(j.discount).percent), amount: 0, per: obj(j.discount).per === 'one' ? 'one' : null }
       : int(obj(j.discount).amount)
@@ -677,8 +695,10 @@ export interface TurnDeps {
   trips: () => Promise<SiteTrip[]>
   make: (body: PdfBody) => Promise<SiteResult>
   knowledge?: () => Promise<Knowledge[]>
-  /** Added to the typed cost, per person. */
+  /** Added to the cost, per person. */
   margin?: number
+  /** Our cost rates for a place, when we have them. */
+  rates?: (place: string | null | undefined) => CostRates | null
   now?: Date
   /** Told before the slow step, so TEAM is not left waiting in silence. */
   planning?: (text: string) => Promise<unknown>
@@ -838,7 +858,7 @@ export function changesBetween(a: PdfBody, b: PdfBody, planNote: string | null):
     out.push(named || star ? `hotels ${[star, named].filter(Boolean).join(', ')}` : 'hotels')
   }
   if (differs('title')) out.push('title')
-  if (differs('notes')) out.push(b.notes?.startsWith('child price') ? 'child price' : b.notes ? 'the remark for the customer' : 'remark removed')
+  if (differs('notes') && !(a.price && !b.price && !b.notes)) out.push(b.notes?.startsWith('child price') ? 'child price' : b.notes ? 'the remark for the customer' : 'remark removed')
   return out
 }
 
@@ -869,11 +889,12 @@ interface Shown { added: (line: string) => boolean; lists: { inclusions: string[
 
 /** What the customer will get: our hotels looked up for the stops as they are now, the margin added. */
 function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: number): Shown {
-  const { finalPrice, childPrice: typedChild, margin: ownMargin, discount: typedOff, free, freeKids, kids: typedKids, extras, noHotels, warning, showPer, ...fields } = w
+  const { finalPrice, childPrice: typedChild, margin: ownMargin, discount: typedOff, free, freeKids, kids: typedKids, extras, noHotels, warning, showPer, estimated, noPrice, ...fields } = w
   const kids = typedKids?.length && w.price && w.price.per !== 'total' ? typedKids : null
   // A typed total is for everyone: a child price beside it would be read as something to pay on top.
   const childPrice = w.price?.per === 'total' && typedChild ? null : typedChild
-  void warning // for TEAM, never for the site
+  void [warning, noPrice] // for TEAM, never for the site
+  const costWord = estimated ? 'estimated cost' : 'cost'
   const notes: string[] = []
   const days = planOf(trip, w).shown
   const stays = days.slice(0, -1).map((d) => d.stay).filter((s): s is string => Boolean(s))
@@ -965,8 +986,8 @@ function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: 
     const heads = added / (margin || 1)
     const less = off ? ` - ${rupees(off)}${discount?.percent ? `, ${discount.percent}%` : ''} discount` : ''
     line = `Price in the PDF: ${rupees(price.amount)} ${perText(price)} ` + (margin === 0
-      ? off ? `(${rupees(w.price.amount)}${whole}${less}, no margin added).` : '(as you typed it, no margin added).'
-      : `(${rupees(w.price.amount)} cost + ${rupees(margin)} margin${heads > 1 ? ` x ${heads} people` : ''}${whole}${less}).`)
+      ? off || estimated ? `(${rupees(w.price.amount)}${estimated ? ' estimated cost' : ''}${whole}${less}, no margin added).` : '(as you typed it, no margin added).'
+      : `(${rupees(w.price.amount)} ${costWord} + ${rupees(margin)} margin${heads > 1 ? ` x ${heads} people` : ''}${whole}${less}).`)
     if (forKids) line += ` Children: ${kids!.map((g) => `${g.count} x ${rupees(oneKid(g))}`).join(' + ')}, margin included.`
     if (extraIn) line += ` ${rupees(extra)} extra is in it.`
     const inAll = { total: 1, couple: w.adults && w.adults % 2 === 0 ? w.adults / 2 : null, person: (childPrice != null ? w.adults : people) || null, adult: w.adults }
@@ -1151,6 +1172,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   const teamText = thread.filter((l) => l.who === 'team').map((l) => l.text).join('\n')
   const tripById = (id: number | null) => trips.find((t) => t.id === id) ?? null
   const shown = (w: Work) => show(w, tripById(w.tripId), knowledgeFor(knowledge, w.destination), deps.margin ?? 0)
+  const ratesFor = (w: Pick<Work, 'destination' | 'tripId'>) => deps.rates?.(knowledgeFor(knowledge, w.destination)?.place ?? tripById(w.tripId)?.country ?? w.destination) ?? null
 
   const at = thread.findLastIndex((l) => l.sent)
   const last = thread[at]?.sent ?? null
@@ -1173,6 +1195,11 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     return makePdf(last, null)
   }
 
+  // A bare "ok" under a list of ways to meet a budget names none of them.
+  const before = thread[thread.length - 2]
+  if (last && before?.who === 'bot' && /^(?:Client's budget|Ways to bring)/m.test(before.text) && isApproval(thread[thread.length - 1].text)) {
+    return { kind: 'text', text: 'Which one? Type it as it stands in the list, for example "3 star" or "margin 3000". For the PDF of the draft as it is, type "pdf without changes".' }
+  }
   if (last && isUndo(thread[thread.length - 1].text)) {
     const before = history(thread.slice(0, -1)).at(-2)
     if (!before) return { kind: 'text', text: 'There is no earlier draft to go back to. Tell me what to change.' }
@@ -1234,6 +1261,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     return parseExtras(await deps.ask(extrasPrompt(), user), now, amountsIn(newText), (last?.adults ?? 0) + (last?.children ?? 0), [...newText.matchAll(/(\d+(?:\.\d+)?)\s*(?:%|per\s?cent|pct)/gi)].map((m) => Number(m[1])), amountsIn(teamText))
   })().catch(() => null) : Promise.resolve(null)
   let parsed = await read()
+  if (parsed.budget && last) parsed.intent = 'make'
   if (parsed.intent === 'answer') {
     // Read again with the full text of what is asked about in view.
     const about = tripById(parsed.tripId)
@@ -1265,12 +1293,48 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   // Something paid on top has to move from one list to the other.
   if (saved && !base && (parsed.extras?.length || extrasIn(teamText).length)) parsed.planChange = true
   let unread: string | null = null
+  const said = thread[thread.length - 1].text
+  const rates = ratesFor(base ?? { destination: parsed.destination, tripId: parsed.tripId })
+  const noted: string[] = []
+  // What the client wants to pay is no price yet: we say what can be done for it.
+  const budget = parsed.budget && (parsed.budget.amount ? amountsIn(said).includes(parsed.budget.amount) : true)
+    && /\b(?:client|customer|guest|party|they|unka|unko|woh?|budget|afford|possible|cheaper|sasta|kam|reduce|lower|can we|kya|kaise|ho sak\w*|kar sak\w*|what can)\b|\?/i.test(said) ? parsed.budget : null
+  const once = (n: number) => amountsIn(said).filter((x) => x === n).length < 2
+  if (budget?.amount && once(budget.amount)) {
+    if (parsed.price?.amount === budget.amount) Object.assign(parsed, { price: null, finalPrice: false })
+    if (parsed.margin === budget.amount) parsed.margin = null
+  }
+  if (budget) parsed.questions = parsed.questions.filter((x) => !/\b(?:price|cost|budget|margin|per person|total|hotels?|class|star|nights?)\b/i.test(x))
+  // Our own estimate, copied by the reading: it is worked out again below.
+  if (base?.estimated && parsed.price && !amountsIn(said).includes(parsed.price.amount)) parsed.price = null
+  const group = (parsed.adults ?? base?.adults ?? 2) + (parsed.children ?? base?.children ?? 0) || 2
+  if (parsed.margin && parsed.price?.amount === parsed.margin && once(parsed.margin)) parsed.price = null
+  if (rates && !parsed.finalPrice) {
+    const guess = estimateCost(rates, {
+      nights: parsed.nights ?? base?.nights ?? tripById(parsed.tripId)?.nights ?? 4, adults: parsed.adults ?? base?.adults ?? 2, tier: costTier(parsed.tier ?? base?.tier),
+    })?.adult ?? 0
+    // "6000 pp" for five nights can only be what TEAM wants to earn.
+    const heads = (per: string) => ({ total: group, couple: 2 })[per] ?? 1
+    const asksWhich = parsed.questions.some((x) => /\b(?:price|cost|margin|per person|total)\b/i.test(x))
+    const single = amountsIn(said).filter((n) => n >= 500 && !(n >= 2020 && n <= 2099) && n !== budget?.amount)
+    const p = parsed.price ?? (asksWhich && !parsed.margin && single.length === 1 ? { amount: single[0], per: 'person' as const } : null)
+    const each = p ? p.amount / heads(p.per) : 0
+    if (p && !parsed.margin && amountsIn(said).includes(p.amount) && each < guess * 0.6) {
+      if (clausesOf(said).some((c) => amountsIn(c).includes(p.amount) && /\b(?:cost|costs|net|rate)\b/i.test(c))) noted.push(`${rupees(p.amount)} ${perText(p)} is far below our own estimate of ${rupees(guess)} per person: is the cost right?`)
+      else {
+        noted.push(`I read ${rupees(p.amount)} as your margin, since the trip costs far more: if it is our cost, type "cost" with it`)
+        Object.assign(parsed, { margin: Math.round(each), marginTotal: false, price: null })
+        parsed.questions = parsed.questions.filter((x) => !/\b(?:price|cost|margin|per person|total)\b/i.test(x))
+      }
+    }
+  }
+  const marginTyped = parsed.margin
+  if (parsed.margin && parsed.marginTotal) parsed.margin = Math.round(parsed.margin / group)
   if (parsed.price && !amountsIn(teamText).includes(parsed.price.amount) && base) {
     parsed.price = null
     unread = 'I could not read the new price for certain, please type it in full, like 120000'
   }
   // "final" with no amount of its own must not turn our cost into the customer's price.
-  const said = thread[thread.length - 1].text
   if (base && parsed.finalPrice && !base.finalPrice && !(parsed.price && amountsIn(said).includes(parsed.price.amount)) && !/margin/i.test(said)) {
     parsed.finalPrice = false
     if (/\bfinal\b/i.test(said) && amountsIn(said).some((n) => n >= 1000)) unread ??= 'I could not read the final price for certain, please type it in full, like 120000'
@@ -1279,7 +1343,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   // "usko 7% discount" is for that one person.
   if (parsed.discount && !parsed.discount.per && /\b(?:usko|usse|use|uska|uske liye|isko|him|her)\b[^,.;\n]{0,25}\bdiscount\b|\bdiscount\b[^,.;\n]{0,15}\b(?:usko|uske liye|isko|(?:for|to) (?:him|her))\b/i.test(said)) parsed.discount.per = 'one'
 
-  const dropped: string[] = []
+  const dropped: string[] = [...noted]
   /** Paid for within a total agreed in this message: still to be named under Included. */
   let settled: Extra[] = []
   // Two extras in one message are easy to miss for the reading.
@@ -1314,7 +1378,11 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     const seen = [...(parsed.extras ?? []), ...extrasIn(said).filter((x) => !readAs.includes(x.amount))]
     paidOn.list.push(...seen.filter((x) => !paidOn.list.some((y) => y.amount === x.amount)))
   }
-  const more = paidOn ? [] : extrasIn(said).filter((x) => !readAs.includes(x.amount))
+  if (paidOn) {
+    paidOn.list = paidOn.list.filter((x) => (x.amount !== marginTyped && x.amount !== budget?.amount) || base?.extras?.some((y) => y.amount === x.amount) || !once(x.amount))
+    if (budget && paidOn.agreed === budget.amount) paidOn.agreed = null
+  }
+  const more = paidOn ? [] : extrasIn(said).filter((x) => !readAs.includes(x.amount) && x.amount !== marginTyped && x.amount !== budget?.amount)
   // Named and counted by the step that does only this. A child's own price is not one of them.
   if (paidOn) parsed.extras = paidOn.list.filter((x) => x.withMargin || !(x.amount === parsed.childPrice && !base?.extras?.some((y) => y.amount === x.amount) && amountsIn(said).filter((n) => n === x.amount).length < 2) && x.amount !== parsed.price?.amount)
   if (more.length) parsed.extras = [...(parsed.extras ?? []), ...more]
@@ -1376,10 +1444,10 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
       const whole = /\btotal\s+(?:price\s+|amount\s+|ab\s+|sirf\s+|only\s+)?(?:rs\.?\s*|₹\s*)?(\d[\d,.]*\s*(?:k|lakhs?|lacs?|l)?)(?![\d,.a-z])(?!\s*(?:extra|jod|add|discount|off|kam|per\b|pp\b|each|people|persons?|log|adults?|pax|nights?|days?))/i.exec(said)
       // "final 5,75,000 pe baat ho gayi", "5,75,000 me sab included": the same, when it is near the total shown.
       const group = shown({ ...base, showPer: 'total' }).body.price
-      const deal = [said, ...clausesOf(said)].filter((c) => /\bfinal\b|\bpe baat\b|\bpe done\b|\bdeal\b|\block(?:ed)?\b|\btay\b|\bsab (?:kuch )?(?:included?|mila)|\ball inclusive\b/i.test(c) && !/\b(?:costs?|net|per person|pp|each|discount)\b/i.test(c))
+      const deal = budget ? [] : [said, ...clausesOf(said)].filter((c) => /\bfinal\b|\bpe baat\b|\bpe done\b|\bdeal\b|\block(?:ed)?\b|\btay\b|\bsab (?:kuch )?(?:included?|mila)|\ball inclusive\b/i.test(c) && !/\b(?:costs?|net|per person|pp|each|discount)\b/i.test(c))
       const agreed = group?.per === 'total' ? deal.flatMap(amountsIn).find((n) => Math.abs(n - group.amount) < group.amount * 0.2) : undefined
       const fixed = agreed ?? paidOn?.agreed ?? undefined
-      const sum = fixed ?? (whole ? amountsIn(whole[1])[0] : 0)
+      const sum = fixed ?? (whole && !budget ? amountsIn(whole[1])[0] : 0)
       if (sum >= 10_000 && base.price) {
         const seen = shown({ ...base, showPer: 'total' }).body.price
         const everyone = shown({ ...base, showPer: 'total', finalPrice: true, extras: null, discount: null }).body.price
@@ -1397,6 +1465,8 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
         }
       }
     }
+    // Our estimate was only carried along to compare: the trip as it is now gets its own.
+    if (base.estimated && parsed.price === base.price) parsed.price = null
     if (kept('name')) parsed.customerName ??= base.customerName
     if (kept('travellers')) {
       parsed.adults ??= base.adults
@@ -1457,7 +1527,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     const unclear = thread.some((l) => l.who === 'bot') ? null : daysAgainstNights(teamText)
     if (unclear) parsed.questions = [unclear, ...parsed.questions.filter((x) => !/night|day/i.test(x))]
     const open = [...(parsed.nights ? [] : ['How many nights?']), ...(parsed.skip ? [] : parsed.questions), ...(past ? [past] : [])]
-    if (open.length > 0) return { kind: 'text', text: questionText({ questions: [...open, ...missingDetails(parsed, null, asked, true)], canSkip: false }) }
+    if (open.length > 0) return { kind: 'text', text: questionText({ questions: [...open, ...missingDetails(rates ? { ...parsed, declined: [...parsed.declined, 'price'] } : parsed, null, asked, true)], canSkip: false }) }
     await deps.planning?.(`Planning ${parsed.nights} nights in ${k.place}. The draft comes in under a minute.`)
     const plan = await planTrip(k, parsed.nights!, parsed.startDate)
     parsed.days = plan.days
@@ -1468,7 +1538,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     remarks = plan.team
   } else {
     // A draft is out: what it lacks is listed under it. A change is not the time to ask again.
-    const q = questionsFor(base ? { ...parsed, declined: DETAILS } : parsed, trips, teamText, today, asked, k !== null)
+    const q = questionsFor(base ? { ...parsed, declined: DETAILS } : rates ? { ...parsed, declined: [...parsed.declined, 'price'] } : parsed, trips, teamText, today, asked, k !== null)
     if (q.questions.length > 0) return { kind: 'text', text: questionText(q) }
   }
   const warning = edit?.warning ?? (edit?.days ? null : base?.warning) ?? null
@@ -1504,7 +1574,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   if (!k && parsed.tier && parsed.hotels.length === 0 && !parsed.declined.includes('hotels') && !tripById(parsed.tripId)?.hotelStyles.length) {
     remarks.push(`the PDF names the hotel class but no hotels, because none are saved for this trip: type the hotel names to add them`)
   }
-  if (base?.price && edit?.days && edit.days.length !== planOf(saved, base).raw.length && parsed.price?.amount === base.price.amount) {
+  if (base?.price && !base.estimated && edit?.days && edit.days.length !== planOf(saved, base).raw.length && parsed.price?.amount === base.price.amount) {
     remarks.push('the number of nights changed and the price did not: is it still right?')
   }
   const heads = (w: Pick<Work, 'adults' | 'children'>) => (w.adults ?? 0) + (w.children ?? 0)
@@ -1583,9 +1653,31 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     freeKids: parsed.freeKids || null,
     kids: kids && parsed.price?.per !== 'total' && !parsed.declined.includes('price') ? kids : null,
     extras: parsed.extras?.filter((x) => amountsIn(teamText).includes(x.amount)).map((x) => ({ ...x, what: x.what ?? nameOf(x.amount, said) ?? nameOf(x.amount, teamText) })) ?? null,
-    margin: parsed.margin !== null && amountsIn(teamText).includes(parsed.margin) ? parsed.margin : null,
+    margin: parsed.margin !== null && (parsed.margin === base?.margin || amountsIn(teamText).includes(marginTyped ?? parsed.margin)) ? parsed.margin : null,
+    noPrice: declined.includes('price') || Boolean(base?.noPrice && !priceTyped && !marginTyped),
     noHotels: declined.includes('hotels') && parsed.hotels.length === 0,
     showPer: parsed.showPer,
+  }
+  /** No cost from TEAM: ours, for the trip as it is now. `over` asks what another trip would cost. */
+  const costOf = (w: Work, over: { nights?: number; tier?: Tier } = {}) => {
+    const days = planOf(tripById(w.tripId), w).shown
+    const nights = Math.max(days.length - 1, 0)
+    return rates && w.adults && nights ? estimateCost(rates, {
+      nights, dinners: days.slice(0, -1).filter((d) => /dinner/i.test(d.meals ?? '')).length, adults: w.adults, children: w.children ?? 0, tier: costTier(w.tier), startDate: w.startDate, ...over,
+    }) : null
+  }
+  if (!work.price && !work.noPrice) {
+    const cost = costOf(work)
+    if (cost) {
+      const own = work.kids || work.childPrice != null || !work.children
+      Object.assign(work, { estimated: true, price: { amount: cost.adult, per: work.children ? 'adult' : 'person' }, childPrice: own ? work.childPrice : cost.child })
+      if (!base?.estimated || base.price?.amount !== cost.adult) {
+        const dinner = planOf(saved, work).shown.slice(0, -1).some((d) => /dinner/i.test(d.meals ?? ''))
+        remarks.push(`the cost is our estimate from the rates of ${rates!.asOf}: ${starsOf(costTier(work.tier))} hotels with breakfast${dinner ? ' and the dinners in the plan' : ''}, car and driver. Tickets, safaris and flights are not in it. With the hotels' real prices, type "cost 61000 pp"`)
+        if (!work.tier) remarks.push('no hotel class was given, so the cost is for 4 star')
+        if (work.children && !own) remarks.push('a child is costed as 5 to 11 years with an extra bed: one of 12 or older costs as an adult')
+      }
+    } else if (rates && work.adults) remarks.push('I have no estimate for a group of this size: type our cost, for example "cost 45000 pp"')
   }
   // Money in a message that changed nothing in the price is never left unsaid.
   if (base?.price && work.price && /\bdiscount\b|\bfree\b(?!\s*(?:day|din|time|rakh))|\bsame price\b/i.test(said)
@@ -1661,16 +1753,57 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     if (base?.exclusions.includes(out) && !base.inclusions.includes(inn)) work.exclusions = work.exclusions.filter((x) => x !== out)
     else work.inclusions = work.inclusions.filter((x) => x !== inn)
   }
+  /** What the client's amount allows, worked out in code: no figure here comes from the model. */
+  const budgetText = (): string => {
+    const heads = (work.adults ?? 0) + (work.children ?? 0)
+    const all = (w: Work) => { const p = shown({ ...w, showPer: 'total' }).body.price; return p?.per === 'total' ? p.amount : heads === 1 ? p?.amount ?? null : null }
+    const now = all(work)
+    if (!heads || !now) return 'Tell me how many people travel and our cost, then I can say what is possible for that budget.'
+    const est = (over: { nights?: number; tier?: Tier } = {}) => { const c = costOf(work, over); return c && c.adult * work.adults! + c.child * (work.children ?? 0) }
+    const cost = work.finalPrice ? est() : all({ ...work, margin: 0, discount: null })
+    const each = (n: number) => (work.children ? `${rupees(Math.round(n))} total` : `${rupees(Math.round(n / heads))} per person`)
+    const want = budget!.amount && budget!.amount * { person: heads, couple: heads / 2, total: 1 }[budget!.per]
+    const usual = work.finalPrice ? deps.margin ?? 0 : work.margin ?? deps.margin ?? 0
+    const head = [want ? `Client's budget: ${each(want)}.` : 'Ways to bring the price down:', `The plan now: ${each(now)}${cost ? ` (our ${work.estimated || work.finalPrice ? 'estimated ' : ''}cost is ${each(cost)})` : ''}.`].join(' ')
+    if (cost === null) return `${head}\nI do not know our cost for this trip: type it, for example "cost 45000 pp", and I can say what is left at that price.`
+    const here = est()
+    const at = (over: { nights?: number; tier?: Tier }) => { const e = est(over); return e !== null && here !== null ? cost + e - here : null }
+    const nights = work.nights ?? 0
+    const cur = costTier(work.tier)
+    const lower = here === null ? [] : TIERS.slice(0, TIERS.indexOf(cur)).reverse()
+    const ways: { name: string; say: string; cost: number | null }[] = [
+      { name: 'Same trip', say: '', cost },
+      ...lower.map((t) => ({ name: `${starsOf(t)} hotels`, say: starsOf(t), cost: at({ tier: t }) })),
+      ...(here !== null && nights > 3 ? [{ name: `One night less (${nights - 1}N)`, say: 'remove day 4', cost: at({ nights: nights - 1 }) },
+        ...lower.slice(-1).map((t) => ({ name: `${starsOf(t)} and one night less`, say: `${starsOf(t)}, remove day 4`, cost: at({ nights: nights - 1, tier: t }) }))] : []),
+    ]
+    const lines = ways.flatMap((w) => {
+      if (w.cost === null) return []
+      const price = w.cost + usual * heads
+      if (!want) return w.say ? [`- ${w.name}: about ${each(price)} with ${rupees(usual)} margin per person. Type "${w.say}"`] : []
+      const left = Math.floor((want - w.cost) / heads)
+      if (left >= usual && w.say) return [`- ${w.name}: ${each(price)} with your ${rupees(usual)} margin. It fits. Type "${w.say}"`]
+      if (left >= usual) return [`- ${w.name}: it already fits, with ${rupees(left)} margin per person at that price`]
+      if (left > 0) return [`- ${w.name}: possible at ${each(want)} if your margin is ${rupees(left)} per person, not ${rupees(usual)}. Type "${[w.say, `margin ${left}`].filter(Boolean).join(', ')}"`]
+      return [`- ${w.name}: not possible, our cost alone is ${each(w.cost)}`]
+    })
+    return [head, '', ...lines, '', `${work.estimated || here !== null ? 'These costs are estimates: check the hotels before you promise a price. ' : ''}The draft stays as it is until you type one of these.${lines.some((l) => l.includes('remove day')) ? ' Name any day you like in place of day 4.' : ''}`].join('\n')
+  }
   const s = shown(work)
   // One more traveller and a lower total: something was read wrong, whatever it was.
   const inAll = (w: Work) => { const p = shown({ ...w, showPer: 'total' }).body.price; return p?.per === 'total' ? p.amount : null }
-  const [wasAll, isAll] = base ? [inAll(base), inAll(work)] : [null, null]
+  const [wasAll, isAll] = [base ? inAll(base) : null, inAll(work)]
   if (base && wasAll && isAll && (work.adults ?? 0) + (work.children ?? 0) > (base.adults ?? 0) + (base.children ?? 0) && isAll < wasAll) {
     remarks.push(`more people travel now and the total went down, from ${rupees(wasAll)} to ${rupees(isAll)}: please check the price of each`)
   }
-  if ((!base || (base.adults !== work.adults && (base.adults ?? 0) % 2 === 0)) && work.adults && work.adults > 1 && work.adults % 2 && !/\b(?:rooms?|triple|single|extra bed)\b/i.test(teamText)) {
+  if ((!base || (base.adults !== work.adults && (base.adults ?? 0) % 2 === 0)) && work.adults && work.adults > 1 && work.adults % 2 && !work.estimated && !/\b(?:rooms?|triple|single|extra bed)\b/i.test(teamText)) {
     remarks.push(`${work.adults} adults on twin sharing need a third bed or a single room: is that in your cost?`)
   }
+  // An agreed price under what the trip costs us is said before anything is printed.
+  const costAll = (w: Work) => (w.finalPrice ? null : inAll({ ...w, margin: 0, discount: null }))
+  const ownCost = !work.finalPrice || !isAll ? null : base && !base.finalPrice && base.adults === work.adults && base.children === work.children && base.nights === work.nights && base.tier === work.tier ? costAll(base) : costAll({ ...work, finalPrice: false, price: null, ...((c) => c && { price: { amount: c.adult, per: 'adult' as const }, childPrice: work.children ? c.child : null })(costOf(work)) })
+  const loss = ownCost && isAll && isAll < ownCost ? ownCost - isAll : 0
+  if (loss) remarks.push(`this price is ${rupees(loss)} in all below our cost of ${rupees(ownCost!)}: say *ok* only if that is meant`)
   // So is a wish of one word. Only what is nowhere in the draft or the remarks is asked about.
   const all = [edit?.changed, warning, ...remarks, work.notes, ...s.notes, ...s.lists.inclusions, ...s.lists.exclusions, ...s.days.flatMap((d) => [d.title, d.text, d.meals])].join('\n').toLowerCase()
   const lost = ['cake', 'candle', 'decoration', 'wheelchair', 'jain', 'halal', 'triple', 'extra bed', 'single room', 'guide', 'cot', 'mini coach', 'innova', 'sedan', 'tempo']
@@ -1688,7 +1821,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   // Every amount in the message is in the price, or it is named here.
   // A cost told beside "print 72000" is for us to know.
   if (!unread && work.price && !(!base && parsed.finalPrice)) {
-    const used = [work.price.amount, work.childPrice, work.margin, work.discount?.amount, work.discount?.percent, ...(work.extras ?? []).map((x) => x.amount), ...settled.map((x) => x.amount), ...(work.kids ?? []).flatMap((g) => [g.amount, g.percentOff, g.off]), s.body.price?.amount, base?.discount?.amount, ...(base?.extras ?? []).flatMap((x) => [x.amount, extraSum(x, (base!.adults ?? 0) + (base!.children ?? 0))]), ...amountsIn(all)]
+    const used = [work.price.amount, work.childPrice, work.margin, marginTyped, budget?.amount, work.discount?.amount, work.discount?.percent, ...(work.extras ?? []).map((x) => x.amount), ...settled.map((x) => x.amount), ...(work.kids ?? []).flatMap((g) => [g.amount, g.percentOff, g.off]), s.body.price?.amount, base?.discount?.amount, ...(base?.extras ?? []).flatMap((x) => [x.amount, extraSum(x, (base!.adults ?? 0) + (base!.children ?? 0))]), ...amountsIn(all)]
     const loose = [...said.matchAll(/\d[\d,]*(?:\.\d+)?\s*(?:%|k\b|lakhs?\b|lacs?\b|l\b)?/gi)].flatMap((m) => {
       const n = m[0].includes('%') ? Number(m[0].replace(/[%,\s]/g, '')) : amountsIn(m[0])[0]
       return (m[0].includes('%') || (n >= 1000 && !(n >= 2020 && n <= 2099) && n < 1e8)) && !used.includes(n) ? [m[0].trim().replace(/,$/, '')] : []
@@ -1707,6 +1840,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   if (base && work.noHotels && !base.noHotels) changes.push('hotels removed')
   // An old "skip" further up is no go-ahead for this change.
   const go = parsed.approve || (parsed.skip && !(base && !/\b(?:skip|make|bana\w*|bhej\w*|send|chhod\w*|chod\w*|go ahead|without|bina)\b/i.test(said)))
+  if (budget && base && changes.length === 0) return { kind: 'text', text: budgetText() }
   if (base && changes.length === 0) {
     if (go && !left) return makePdf(work, null)
     return { kind: 'text', text: edit?.question ?? (left && `Not done: ${left}`) ?? 'I did not find anything to change. Please say it with the day, for example: "day 3: remove the boat ride", or type the whole day as you want it.' }
@@ -1714,11 +1848,11 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   const planMoved = !base || (['days', 'inclusions', 'exclusions'] as const).some((f) => JSON.stringify(base[f]) !== JSON.stringify(work[f]))
   const changed = changes.join('; ') || null
   // A new day plan is always shown first. A new price or name on a PDF that was approved is not.
-  if (base && !left && !sameTotal && !planMoved && ((pdfOut && lastIsPdf) || go)) return makePdf(work, changed)
+  if (base && !budget && !loss && !left && !sameTotal && !planMoved && ((pdfOut && lastIsPdf) || go)) return makePdf(work, changed)
 
-  const missing = missingIn(work, k !== null, declined)
+  const missing = missingIn(work, k !== null, rates ? [...declined, 'price'] : declined)
   const text = draftText(s, work.destination ?? work.title ?? 'Your trip')
-  return { kind: 'draft', text, note: `${changed ? `Changed: ${changed.replace(/\.$/, '')}.\n\n` : ''}${draftNote(s, missing, [...remarks, ...s.notes])}`, sent: work }
+  return { kind: 'draft', text, note: `${changed ? `Changed: ${changed.replace(/\.$/, '')}.\n\n` : ''}${draftNote(s, missing, [...remarks, ...s.notes])}${budget ? `\n\n${budgetText()}` : ''}`, sent: work }
 }
 
 // ---------------------------------------------------------------- WhatsApp
@@ -1868,6 +2002,7 @@ export async function handleTeamItinerary(m: TeamMessage): Promise<boolean> {
       make: (body) => site<SiteResult>(api, body),
       knowledge: () => loadPlaceKnowledge(db, m.accountId),
       margin: usualMargin(),
+      rates: (place) => costRates(place),
       planning: say,
     })
     if (turn.kind === 'none') {

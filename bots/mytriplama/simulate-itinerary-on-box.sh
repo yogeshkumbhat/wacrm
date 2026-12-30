@@ -20,6 +20,9 @@ COPYFILE_DISABLE=1 tar -C "$ROOT" -cf "$STAGE/src.tar" src bots/mytriplama tscon
 # The knowledge base lives in the private website repository.
 KB="${SIM_KB:-$ROOT/../mytriplama/data/knowledge/sri-lanka.md}"
 [ -f "$KB" ] && cp "$KB" "$STAGE/kb.md" || echo "no knowledge base at $KB: planned trips will fail" >&2
+# Our cost rates, private too.
+RATES="${SIM_RATES:-$ROOT/../mytriplama/data/rates/sri-lanka-costs.json}"
+[ -f "$RATES" ] && cp "$RATES" "$STAGE/rates.json" || echo "no cost rates at $RATES: no estimates" >&2
 # SIM_SCRIPT=chat-server.ts starts the live chat for testers instead (see that file).
 SCRIPT="${SIM_SCRIPT:-simulate-itinerary.ts}"
 [[ "$SCRIPT" =~ ^[a-z-]+\.ts$ ]] || { echo "bad SIM_SCRIPT" >&2; exit 2; }
@@ -39,6 +42,7 @@ export ENCRYPTION_KEY="\$(grep '^ENCRYPTION_KEY=' /var/www/wacrm-fotolama/.env |
 export SIM_ENCRYPTED_KEY="\$(docker exec -i supabase-db psql -U postgres -d postgres -tAc "select api_key from ai_configs where account_id='$ACCOUNT'")"
 ${SIM_MODEL:+export SIM_MODEL=$SIM_MODEL}
 export SIM_KB=$BOX/kb.md
+export ITINERARY_COST_RATES="\$(cat $BOX/rates.json 2>/dev/null)"
 export SIM_TOKEN_FILE=$BOX/token
 export SIM_SITE=http://127.0.0.1:3001/api/bot/itinerary
 export SIM_SECRET="\$(cat /var/www/travel-staging/.env /var/www/travel-staging/apps/web/.env 2>/dev/null | grep -m1 '^BOT_API_SECRET=' | cut -d= -f2- | tr -d '"')"

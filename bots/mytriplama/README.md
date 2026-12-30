@@ -46,7 +46,7 @@ overwrites it. The AI key is not in git; ask the owner for it.
 A contact tagged **`Team`** (add or remove the tag by hand in the CRM, no deploy) can type:
 
 ```
-/itinerary Rahul, Sri Lanka 6N, from 12 Feb, 2 adults, 4 star, 85000 pp   the bot plans it
+/itinerary Rahul, Sri Lanka 6N, from 12 Feb, 2 adults, 4 star, margin 6000 pp   the bot plans it
 /itinerary saved Sri Lanka 5N, Rahul, 12 Feb, 2 adults, 85000 pp          a trip saved on the site
 /itinerary Neha, Bali ... Day 1: ... Day 2: ...                           everything typed
 swap day 2 and 3 / add Ella / 2000 discount                               change the draft or PDF (within an hour)
@@ -66,7 +66,15 @@ ok                                                                        make t
   code from the document's hotel list, by star.
 - **Saved and typed trips** ask for name, date, travellers and cost, all in one message. "skip"
   goes ahead without them.
-- **Price.** The typed amount is our cost. `ITINERARY_MARGIN_PP` in the server's `.env` is added per
+- **Our cost is worked out where we have rates** (`itinerary-cost.ts`): TEAM types only the margin, or
+  nothing for the usual one. The rates are private: `ITINERARY_COST_RATES`, one line of JSON in the
+  server's `.env` (source: the website repository, `data/rates/`). Rooms by class, car by group size,
+  festive nights, child bed. An amount under 60% of the estimate is read as the margin, unless TEAM
+  writes "cost". The estimate is made again whenever nights, people, class or dates change.
+- **"Client is asking for 50000, what can be done?"** is answered by code, not the model: same trip,
+  lower class, one night less, and the margin left in each. A final price below our cost is never
+  printed without a warning first.
+- **Price elsewhere, or with the word "cost".** The typed amount is our cost. `ITINERARY_MARGIN_PP` in the server's `.env` is added per
   paying person, children too, then a discount is taken off. "final price 90000" prints it as typed.
   The amount is private and this repository is public: never write it here. A price is
   printed only if that amount was typed.
