@@ -50,6 +50,14 @@ describe('TEAM types only the margin', () => {
     expect(r.sent.estimated).toBeFalsy()
     expect(r.note).toContain('₹3,900 cost + ₹700 margin')
   })
+  it('adds the margin to the cost of a typed plan', async () => {
+    const said = '/itinerary Goa, Neha, 2 adults 1 child, 10 feb, cost 20000 pp\nDay 1: Arrive, check in, beach evening\nDay 2: North Goa sightseeing\nDay 3: Departure'
+    const plan = { destination: 'Goa', customerName: 'Neha', startDate: '2027-02-10', adults: 2, children: 1, days: [{ title: 'Arrive' }, { title: 'North Goa' }, { title: 'Departure' }] }
+    for (const odd of [{}, { childPrice: 20000 }]) {
+      const r = await turn([team(said)], { ...plan, price: { amount: 20000, per: 'person' }, ...odd }, false)
+      expect(r).toMatchObject({ kind: 'draft', text: expect.stringContaining('₹20,700 per'), note: expect.stringContaining('₹20,000 cost + ₹700 margin') })
+    }
+  })
   it('a low amount called cost stays a cost and is questioned', async () => {
     const r = await draft('/itinerary saved Sri Lanka 2N Rahul cost 600 pp', { ...trip, price: { amount: 600, per: 'person' } })
     expect(r.note).toContain('far below our own estimate')
@@ -59,6 +67,11 @@ describe('TEAM types only the margin', () => {
     const a = await draft('/itinerary saved Sri Lanka 2N Rahul 600 pp', { ...trip, price: { amount: 600, per: 'person' } })
     const r = await turn([team('/itinerary x 600 pp'), { who: 'bot', text: a.text, sent: a.sent }, team('3 star karo')], { ...a.sent, tier: 'THREE_STAR' })
     expect(r).toMatchObject({ kind: 'draft', sent: { margin: 600, price: { amount: 2500 } } })
+  })
+  it('changes the taxes when TEAM says so', async () => {
+    const a = await draft('/itinerary saved Sri Lanka 2N Rahul', trip)
+    const r = await turn([team('/itinerary x'), { who: 'bot', text: a.text, sent: a.sent }, team('no tcs')], { ...a.sent })
+    expect(r).toMatchObject({ kind: 'draft', note: expect.stringContaining('TCS is not charged'), text: expect.stringContaining('= *₹8,820 to pay*') })
   })
   it('without rates TEAM is asked for the cost, as before', async () => {
     const r = await turn([team('/itinerary saved Sri Lanka 2N Rahul')], trip, false)
@@ -70,6 +83,8 @@ describe('TEAM types only the margin', () => {
     await turn([team('/itinerary x'), { who: 'bot', text: a.text, sent: a.sent }, team('ok')], {})
     const body = make.mock.calls[0][0]
     expect(body.price).toEqual({ amount: 4200, per: 'person' })
+    expect(body.bill).toEqual({ total: 8400, gst: 420, tcs: 168, included: [] })
+    expect(a.text).toContain('Total ₹8,400 + 5% GST ₹420 + 2% TCS ₹168 = *₹8,988 to pay*')
     expect(JSON.stringify(body)).not.toMatch(/estimated|noPrice|margin|3500/)
   })
 })

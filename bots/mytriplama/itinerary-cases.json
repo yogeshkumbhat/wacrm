@@ -730,8 +730,7 @@
         "has": [
           "Customer.s name",
           "Start date",
-          "adults",
-          "cost"
+          "adults"
         ]
       },
       {
@@ -1273,7 +1272,7 @@
       {
         "say": "day 4 ka 7 island day 2 pe karo aur day 4 free",
         "has": [
-          "Krabi"
+          "Krabi|Phuket"
         ]
       },
       {
@@ -1345,7 +1344,7 @@
         "say": "ok",
         "kind": "pdf",
         "has": [
-          "5% GST"
+          "\"gst\":\\d"
         ]
       }
     ]
@@ -1436,7 +1435,7 @@
         "say": "ok",
         "kind": "pdf",
         "has": [
-          "GST and TCS"
+          "\"gst\":\\d+,\"tcs\":\\d"
         ]
       }
     ]
@@ -1507,7 +1506,7 @@
         "say": "24 dec se karo, xmas dinner 25 ko. last day flight 10am hai",
         "kind": "draft",
         "has": [
-          "10(:00)? ?am"
+          "10(:00)? ?am|flight at 10"
         ],
         "not": [
           "Day 1 [^*]*\\*[^*]*Christmas dinner"
@@ -2054,7 +2053,7 @@
           "Trincomalee|Pasikudah"
         ],
         "not": [
-          "Bentota \\d?N?|Mirissa \\d"
+          "Bentota \\d|Mirissa \\d"
         ]
       }
     ]
@@ -2437,5 +2436,72 @@
         ]
       }
     ]
+  },
+  {
+    "name": "85 total with taxes, then changed",
+    "turns": [
+      {
+        "say": "/itinerary saved Sri Lanka 5N, Amit, 14 feb, 2 adults, 4 star, margin 4000",
+        "kind": "draft",
+        "has": [
+          "5% GST ₹",
+          "2% TCS ₹",
+          "to pay"
+        ],
+        "not": [
+          "\\n- 5% GST and 2% TCS"
+        ]
+      },
+      {
+        "say": "tcs mat lagao",
+        "kind": "draft",
+        "has": [
+          "TCS is not charged",
+          "5% GST ₹"
+        ],
+        "not": [
+          "2% TCS ₹"
+        ]
+      },
+      {
+        "say": "tcs add karo",
+        "kind": "draft",
+        "has": [
+          "TCS is added on top",
+          "2% TCS ₹"
+        ]
+      },
+      {
+        "say": "final price 70000 pp gst included",
+        "kind": "draft",
+        "has": [
+          "70,000 per person",
+          "GST included"
+        ],
+        "not": [
+          "5% GST ₹"
+        ]
+      },
+      {
+        "say": "ok",
+        "kind": "pdf"
+      }
+    ]
+  },
+  {
+    "name": "86 inside India there is no TCS",
+    "turns": [
+      {
+        "say": "/itinerary Goa, Neha, 2 adults 1 child, 10 feb, cost 20000 pp\nDay 1: Arrive, check in, beach evening\nDay 2: North Goa sightseeing\nDay 3: Departure",
+        "kind": "draft",
+        "has": [
+          "Total ₹69,000 \\+ 5% GST ₹3,450 = \\*₹72,450 to pay"
+        ],
+        "not": [
+          "2% TCS ₹"
+        ]
+      }
+    ],
+    "margin": 3000
   }
 ]

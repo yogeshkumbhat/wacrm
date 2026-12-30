@@ -74,6 +74,9 @@ ok                                                                        make t
 - **"Client is asking for 50000, what can be done?"** is answered by code, not the model: same trip,
   lower class, one night less, and the margin left in each. A final price below our cost is never
   printed without a warning first.
+- **Total and taxes** (`itinerary-bill.ts`): the draft and the PDF show the total for everyone, 5% GST,
+  2% TCS (not inside India) and the sum to pay. "GST included", "no TCS" and "add TCS" change it. The
+  website prints what this code sends as `bill`; it must be deployed there first.
 - **Price elsewhere, or with the word "cost".** The typed amount is our cost. `ITINERARY_MARGIN_PP` in the server's `.env` is added per
   paying person, children too, then a discount is taken off. "final price 90000" prints it as typed.
   The amount is private and this repository is public: never write it here. A price is

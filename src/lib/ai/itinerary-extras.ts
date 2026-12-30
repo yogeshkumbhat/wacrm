@@ -108,6 +108,13 @@ export function speaksOf(line: string, x: Extra): boolean {
   return wants.length > 0 && wants.filter((w) => has.some((h) => h.startsWith(w) || w.startsWith(h))).length > wants.length / 2
 }
 
+/** The line is about that extra and nothing else: "Candle light dinner in Ella, unless arranged on request". */
+export function onlyThatExtra(line: string, x: Extra): boolean {
+  const wants = wordsOf(x.what ?? '')
+  const rest = wordsOf(line).filter((w) => !/^(?:unles|arranged|request|listed|included|ticket|fee|charge|cost|optional|available|payable|directly|other)$/.test(w))
+  return rest.length > 0 && speaksOf(line, x) && rest.every((w) => wants.some((h) => h.startsWith(w) || w.startsWith(h)))
+}
+
 /** Any word of the extra stands in the line: "is the show for 6 or 10?". */
 export const wordsShared = (line: string, x: Extra) => wordsOf(x.what ?? '').some((w) => wordsOf(line).includes(w))
 

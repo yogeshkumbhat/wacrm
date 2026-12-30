@@ -26,7 +26,7 @@
  * typed. Cost and margin are only ever in the note to TEAM.
  */
 import { costRates, costTier, estimateCost, starsOf, TIERS, type CostRates, type Tier } from './itinerary-cost'
-import { extrasPrompt, namesHeads, notOnRequest, parseExtras, speaksOf, withoutTwins, wordsShared, type Extra, type KidsPrice } from './itinerary-extras'
+import { extrasPrompt, namesHeads, notOnRequest, onlyThatExtra, parseExtras, speaksOf, withoutTwins, wordsShared, type Extra, type KidsPrice } from './itinerary-extras'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { generateRaw } from './generate'
@@ -36,6 +36,7 @@ import type { AiConfig } from './types'
 import {
   hotelNames, hotelsIn, knowledgeFor, loadPlaceKnowledge, parsePlan, pickHotels, planningText, planPrompt, repeatedSights, samePlace, stopsOf, withMargin, withoutTeamRemarks,
   type Knowledge, type Price, type TripPlan, keepDescriptions, keyWords, noLongerExtra } from './itinerary-plan'
+import { billOf, grandTotal, inIndia, onlyTaxes, taxSaid, type Bill, type TaxState } from './itinerary-bill'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { engineSendMedia, engineSendText, engineShowTyping } from '@/lib/flows/meta-send'
 
@@ -86,6 +87,8 @@ export interface PdfBody {
   inclusions: string[]
   exclusions: string[]
   notes: string | null
+  /** The whole group's price and the taxes on it. Only on what goes to the site. */
+  bill?: Bill | null
 }
 
 /** What the client wants to pay, or null when TEAM only asks how to make it cheaper. */
@@ -101,6 +104,9 @@ export interface Work extends PdfBody {
   estimated?: boolean
   /** TEAM wants no price in the PDF. */
   noPrice?: boolean
+  /** TEAM said the price holds this tax, or that it is not charged. */
+  gst?: TaxState
+  tcs?: TaxState
   /** What one child costs, when TEAM gave it apart. The margin is added to it too. 0 is free. */
   childPrice?: number | null
   /** Taken off the price in the PDF, in the price's own basis when `per` is null. */
@@ -887,13 +893,24 @@ const dayAt = (start: string, i: number) => new Date(Date.parse(`${start}T00:00:
 
 interface Shown { added: (line: string) => boolean; lists: { inclusions: string[]; exclusions: string[] }; body: PdfBody; days: DayFields[]; price: string | null; notes: string[] }
 
-/** What the customer will get: our hotels looked up for the stops as they are now, the margin added. */
+/** What the customer will get, with the total for everyone and the taxes under the price. */
 function show(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: number): Shown {
-  const { finalPrice, childPrice: typedChild, margin: ownMargin, discount: typedOff, free, freeKids, kids: typedKids, extras, noHotels, warning, showPer, estimated, noPrice, ...fields } = w
+  const s = showPriced(w, trip, k, usualMargin)
+  const all = s.body.price && (s.body.price.per === 'total' ? s.body.price : showPriced({ ...w, showPer: 'total' }, trip, k, usualMargin).body.price)
+  if (!all || all.per !== 'total') return s
+  const place = [trip?.country, w.destination].filter(Boolean).join(' ') || [w.title, ...s.days.map((d) => d.stay)].join(' ')
+  const bill = billOf(all.amount, !k && inIndia(place), w.gst, w.tcs)
+  const rest = (l: string[]) => l.filter((x) => !onlyTaxes(x))
+  return { ...s, lists: { ...s.lists, exclusions: rest(s.lists.exclusions) }, body: { ...s.body, bill, exclusions: rest(s.body.exclusions) } }
+}
+
+/** Our hotels looked up for the stops as they are now, the margin added. */
+function showPriced(w: Work, trip: SiteTrip | null, k: Knowledge | null, usualMargin: number): Shown {
+  const { finalPrice, childPrice: typedChild, margin: ownMargin, discount: typedOff, free, freeKids, kids: typedKids, extras, noHotels, warning, showPer, estimated, noPrice, gst, tcs, ...fields } = w
   const kids = typedKids?.length && w.price && w.price.per !== 'total' ? typedKids : null
   // A typed total is for everyone: a child price beside it would be read as something to pay on top.
   const childPrice = w.price?.per === 'total' && typedChild ? null : typedChild
-  void [warning, noPrice] // for TEAM, never for the site
+  void [warning, noPrice, gst, tcs] // for TEAM, never for the site
   const costWord = estimated ? 'estimated cost' : 'cost'
   const notes: string[] = []
   const days = planOf(trip, w).shown
@@ -1067,6 +1084,14 @@ export function mealLists(days: DayFields[], inclusions: string[], exclusions: s
 const CHILD_PRICE = /^Child price: .*$/m
 const childPriceIn = (notes: string | null): string | null => CHILD_PRICE.exec(notes ?? '')?.[0] ?? null
 
+/** "Total ₹1,28,000 + 5% GST ₹6,400 + 2% TCS ₹2,560 = *₹1,36,960 to pay*" */
+function billText(b: Bill, named: boolean): string {
+  const taxes = [b.gst !== null && `5% GST ${rupees(b.gst)}`, b.tcs !== null && `2% TCS ${rupees(b.tcs)}`].filter(Boolean)
+  const inside = b.included.length ? ` (${b.included.join(' and ')} included)` : ''
+  if (!taxes.length) return named && !inside ? '' : `Total ${rupees(b.total)}${inside}`
+  return `Total ${rupees(b.total)}${inside} + ${taxes.join(' + ')} = *${rupees(grandTotal(b))} to pay*`
+}
+
 /** The draft as TEAM reads it on the phone. Safe to forward: no cost, no margin, no remarks. */
 export function draftText(s: Pick<Shown, 'body' | 'days' | 'lists' | 'added'>, place: string): string {
   const b = s.body
@@ -1078,6 +1103,7 @@ export function draftText(s: Pick<Shown, 'body' | 'days' | 'lists' | 'added'>, p
     [b.customerName, b.startDate && `${dayMonth(dayAt(b.startDate, 0))} to ${dayMonth(dayAt(b.startDate, nights), true)}`,
       people.filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(', ')].filter(Boolean).join(' | '),
     b.price && [`${rupees(b.price.amount)} ${perText(b.price)}`, childPriceIn(b.notes)?.replace(/\.$/, '')].filter(Boolean).join(' | '),
+    b.price && b.bill && billText(b.bill, b.price.per === 'total'),
   ].filter(Boolean).join('\n')
   const hotels = b.hotels.map((h) => `- ${h.place ? `${h.place}${h.nights ? ` ${h.nights}N` : ''}: ` : ''}${h.name}`).join('\n')
   const body = s.days.map((d, i) => [
@@ -1620,15 +1646,15 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   if (!base && !planned && !parsed.tripId && parsed.days.length > 0) {
     const named = parsed.exclusions.join(' ')
     // Inside India nobody needs a visa, and there is no TCS.
-    const home = /\b(?:india|rajasthan|jaipur|udaipur|jodhpur|jaisalmer|kashmir|srinagar|gulmarg|ladakh|leh|himachal|manali|shimla|uttarakhand|rishikesh|kerala|munnar|goa|andaman|havelock|sikkim|gangtok|darjeeling|meghalaya|shillong|ooty|coorg|agra|varanasi)\b/i.test([parsed.destination, parsed.title, ...parsed.days.map((d) => d.title)].join(' '))
-    const inIndia = (x: string) => home ? x.replace('Flights, visa and travel insurance', 'Flights and travel insurance').replace('GST and TCS', 'GST') : x
+    const home = inIndia([parsed.destination, parsed.title, ...parsed.days.map((d) => d.title)].join(' '))
+    const local = (x: string) => home ? x.replace('Flights, visa and travel insurance', 'Flights and travel insurance').replace('GST and TCS', 'GST') : x
     if (parsed.exclusions.length > 0) {
       const lacks = [[/flight/i, 'Flights, visa and travel insurance, unless listed as included'], [/\bgst\b|\btcs\b|\btax/i, 'GST and TCS as applicable']] as const
-      const more = lacks.filter(([re]) => !re.test(`${named} ${parsed.inclusions.join(' ')}`)).map(([, x]) => inIndia(x))
+      const more = lacks.filter(([re]) => !re.test(`${named} ${parsed.inclusions.join(' ')}`)).map(([, x]) => local(x))
       parsed.exclusions.push(...more)
       if (more.length) remarks.push('I added flights, insurance and taxes to "not included", where you had not named them: tell me what should change')
     } else {
-      parsed.exclusions = ['Flights, visa and travel insurance, unless listed as included', 'Meals, entrance tickets and activities not listed in the plan', 'Personal expenses and tips', 'GST and TCS as applicable'].map(inIndia)
+      parsed.exclusions = ['Flights, visa and travel insurance, unless listed as included', 'Meals, entrance tickets and activities not listed in the plan', 'Personal expenses and tips', 'GST and TCS as applicable'].map(local)
       remarks.push('you typed no "not included" list, so I added the usual one (flights, other meals and tickets, tips, taxes): tell me what should change')
     }
     if (parsed.days.length > 1 && (parsed.nights === null || parsed.nights === parsed.days.length - 1)) parsed.days[parsed.days.length - 1].stay = null
@@ -1637,6 +1663,10 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   const dayCount = parsed.days.length || trip?.days.length || 0
   const priceTyped = parsed.price && amountsIn(teamText).includes(parsed.price.amount)
   if (kids && parsed.price?.per !== 'total') parsed.childPrice = null
+  const taxState = (tax: 'gst' | 'tcs'): TaxState => {
+    const x = taxSaid(base ? said : teamText, tax)
+    return x === null ? base?.[tax] ?? null : x === 'on' ? null : x
+  }
   const work: Work = {
     tripId: trip?.id ?? null,
     title: parsed.title, destination: parsed.destination ?? trip?.country ?? null, customerName: parsed.customerName,
@@ -1646,7 +1676,7 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     adults: parsed.adults, children: parsed.children, infants: parsed.infants, tier: parsed.tier,
     days: parsed.days, hotels: parsed.hotels, price: priceTyped ? parsed.price : null,
     inclusions: parsed.inclusions, exclusions: parsed.exclusions, notes: parsed.notes,
-    warning, finalPrice: parsed.finalPrice,
+    warning, finalPrice: parsed.finalPrice, gst: taxState('gst'), tcs: taxState('tcs'),
     childPrice: childPriceSaid(parsed.childPrice, teamText) ? parsed.childPrice : null,
     discount: parsed.discount && (parsed.discount.percent ? new RegExp(`\\b${String(parsed.discount.percent).replace('.', '\\.')}\\s*(?:%|per\\s?cent|pct|taka)`, 'i').test(teamText) : amountsIn(teamText).includes(parsed.discount.amount)) ? parsed.discount : null,
     free: parsed.free || null,
@@ -1735,6 +1765,9 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
     const plan = planOf(saved, work)
     const paid = (x: string) => namesHeads(notOnRequest(x, paidFor), paidFor, group)
     const clean = withoutTwins(plan.inclusions.map(paid))
+    // It is paid for, so a line that speaks of nothing else goes from "Not included".
+    const open = plan.exclusions.filter((x) => !paidFor.some((e) => onlyThatExtra(x, e)))
+    if (open.length < plan.exclusions.length && open.length) work.exclusions = open
     if (clean.join('\n') !== plan.inclusions.join('\n')) work.inclusions = clean
     plan.shown.forEach((d, i) => {
       const [text, meals] = [d.text && notOnRequest(d.text, paidFor), d.meals && notOnRequest(d.meals, paidFor)]
@@ -1838,6 +1871,9 @@ export async function itineraryTurn(chat: ThreadLine[], deps: TurnDeps): Promise
   if (edit?.changed) edit.changed = notOnRequest(edit.changed, paidFor).split(/(?<=[.;])\s+/).filter((x) => !/\bhandled (?:elsewhere|separately)\b/i.test(x)).join(' ') || null
   const changes = base ? changesBetween(view(base), view(work), edit?.changed ?? null) : []
   if (base && work.noHotels && !base.noHotels) changes.push('hotels removed')
+  for (const tax of ['gst', 'tcs'] as const) {
+    if (base && (base[tax] ?? null) !== (work[tax] ?? null)) changes.push(`${tax.toUpperCase()} ${work[tax] === 'in' ? 'is included in the price' : work[tax] === 'off' ? 'is not charged' : 'is added on top'}`)
+  }
   // An old "skip" further up is no go-ahead for this change.
   const go = parsed.approve || (parsed.skip && !(base && !/\b(?:skip|make|bana\w*|bhej\w*|send|chhod\w*|chod\w*|go ahead|without|bina)\b/i.test(said)))
   if (budget && base && changes.length === 0) return { kind: 'text', text: budgetText() }
