@@ -74,6 +74,11 @@ ok                                                                        make t
   (a room, a visa per person) stay when the cost per person changes and carry no margin; a discount
   drops with a new price unless it is typed again. Whatever fell out, and any amount in the message
   that the price does not use, is named in the note for the team.
+- **Extras, child prices and agreed totals** are read by meaning in a small extra model call
+  (`itinerary-extras.ts`), and code checks every figure against what the team typed: children at
+  different prices, a discount for the children only, items inside an agreed total (listed under
+  Included, not charged again). An added traveller is charged once. The older rules in code are the
+  fallback if that call fails.
 - **A change is a second, narrow model call** that sees the whole plan and may only edit, add,
   remove or swap named days. The "Changed:" line is worked out by comparing the two requests.
 - What the last draft or PDF held is kept in memory (`sentBodies`). After a CRM restart an "ok"
@@ -84,7 +89,8 @@ ok                                                                        make t
 - `bash bots/mytriplama/simulate-itinerary-on-box.sh [filter]` plays `itinerary-cases.json` with the
   live AI key (paid) and the staging site: 34 chats, 87 turns, about 125 model calls. The filter
   takes a list: `"17,20,33"`. `SIM_SCRIPT=chat-server.ts` starts a live chat with both bots instead,
-  for a person or an agent who wants to try them (see that file).
+  for a person or an agent who wants to try them (see that file). Each run makes its own
+  random token and refuses any request without it.
 
 ## The customer bot and the knowledge base
 
