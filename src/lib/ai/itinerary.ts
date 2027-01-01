@@ -36,6 +36,7 @@ import type { AiConfig } from './types'
 import {
   hotelNames, hotelsIn, knowledgeFor, loadPlaceKnowledge, parsePlan, pickHotels, planningText, planPrompt, repeatedSights, samePlace, stopsOf, withMargin, withoutTeamRemarks,
   type Knowledge, type Price, type TripPlan, keepDescriptions, keyWords, noLongerExtra } from './itinerary-plan'
+import { hearVoice, voiceAllowed } from './voice-note'
 import { billOf, grandTotal, inIndia, onlyTaxes, taxSaid, type Bill, type TaxState } from './itinerary-bill'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { engineSendMedia, engineSendText, engineShowTyping } from '@/lib/flows/meta-send'
@@ -1903,6 +1904,11 @@ function remember(url: string, body: Work): void {
   if (sentBodies.size > MAX_SENT) sentBodies.delete(sentBodies.keys().next().value!)
 }
 
+/** Opens the bot's message that repeats a voice note. */
+export const HEARD = '🎤 I heard: '
+/** An audio row has text only once a voice note was written out for us (handleTeamVoice). */
+const SAID = new Set(['text', 'audio'])
+
 interface Row {
   message_id: string | null
   sender_type: string
@@ -1913,7 +1919,9 @@ interface Row {
 }
 
 /** The chat from the last /itinerary on, oldest first. Null when none is recent. `rows` is newest first. */
-export function threadFrom(rows: Row[], now: Date, conversationId = ''): ThreadLine[] | null {
+export function threadFrom(all: Row[], now: Date, conversationId = ''): ThreadLine[] | null {
+  // What we heard in a voice note stands on the note's own row; our echo of it is not part of the talk.
+  const rows = all.filter((r) => !(r.sender_type === 'bot' && r.content_text?.startsWith(HEARD)))
   const at = rows.findIndex((r) => r.sender_type !== 'bot' && COMMAND.test(r.content_text ?? '') && !TRIPS_COMMAND.test(r.content_text ?? ''))
   if (at < 0) return null
   const lines = rows.slice(0, at + 1)
@@ -1930,7 +1938,7 @@ export function threadFrom(rows: Row[], now: Date, conversationId = ''): ThreadL
         ? [{ who: 'bot', text: PDF_SENT, sent: sentBodies.get(r.media_url ?? '') }]
         : [{ who: 'bot', text: r.content_text ?? '', sent: sentBodies.get(draftKey(conversationId, draft)) }]
     }
-    return r.content_type === 'text' && r.content_text ? [{ who: 'team', text: r.content_text }] : []
+    return SAID.has(r.content_type) && r.content_text ? [{ who: 'team', text: r.content_text }] : []
   })
 }
 
@@ -1978,6 +1986,69 @@ export function askModel(config: AiConfig, onUsage?: (r: Awaited<ReturnType<type
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function loadRows(db: any, conversationId: string): Promise<Row[]> {
+  const { data, error } = await db
+    .from('messages')
+    .select('message_id, sender_type, content_type, content_text, media_url, created_at')
+    .eq('conversation_id', conversationId)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(60)
+  if (error) throw new Error(`could not read the chat: ${error.message}`)
+  return (data ?? []) as Row[]
+}
+
+/** Per chat, the voice notes being written out, one after the other. Never rejects. */
+const listening = new Map<string, Promise<unknown>>()
+
+export interface TeamVoice extends Omit<TeamMessage, 'text'> {
+  /** The sender's number, as WhatsApp gives it. */
+  phone: string
+  download: () => Promise<{ buffer: Buffer; mimeType: string }>
+}
+
+/**
+ * A voice note from a listed team number: written out, repeated back, then handled as if typed.
+ * Nobody says "/itinerary" aloud, so a request for a new trip gets the command here.
+ * False: not ours (not listed, or talk that has nothing to do with an itinerary). Never throws.
+ */
+export async function handleTeamVoice({ phone, download, ...m }: TeamVoice): Promise<boolean> {
+  if (!voiceAllowed(phone) || !itineraryApi(m.accountId)) return false
+  const say = (text: string) => engineSendText({
+    accountId: m.accountId, userId: m.configOwnerUserId, conversationId: m.conversationId, contactId: m.contactId, text, aiGenerated: true,
+  })
+  const listen = async (): Promise<string | null> => {
+    const db = supabaseAdmin()
+    if (!(await isTeam(db, m.accountId, m.contactId))) return null
+    if (!checkRateLimit(`voice:${m.conversationId}`, { limit: 10, windowMs: 60_000 }).success) throw new Error('too many voice notes')
+    void engineShowTyping({ accountId: m.accountId, messageId: m.messageId })
+    const open = threadFrom(await loadRows(db, m.conversationId), new Date()) !== null
+    const heard = await hearVoice(await download(), open)
+    if (!heard.text) throw new Error('nothing heard')
+    if (heard.asks === 'other' && !open) return null
+    const text = heard.asks === 'trips' ? '/trips' : heard.asks === 'new_trip' ? `/itinerary ${heard.text}` : heard.text
+    const { error } = await db.from('messages').update({ content_text: text })
+      .eq('conversation_id', m.conversationId).eq('message_id', m.messageId)
+    if (error) throw new Error(`could not store what was heard: ${error.message}`)
+    await say(`${HEARD}"${heard.text}"`).catch((err) => console.error('[itinerary] voice echo failed:', err))
+    return text
+  }
+  const mine = (listening.get(m.conversationId) ?? Promise.resolve()).then(listen)
+  const settled = mine.catch(() => null)
+  listening.set(m.conversationId, settled)
+  try {
+    const text = await mine
+    return text === null ? false : await handleTeamItinerary({ ...m, text })
+  } catch (err) {
+    console.error('[itinerary] voice note failed:', err)
+    await say('Sorry, I could not make out that voice note. Please send it again, or type it.').catch(() => {})
+    return true
+  } finally {
+    if (listening.get(m.conversationId) === settled) listening.delete(m.conversationId)
+  }
+}
+
 /** Returns true when the message was a team itinerary message and is dealt with. Never throws. */
 export async function handleTeamItinerary(m: TeamMessage): Promise<boolean> {
   const api = itineraryApi(m.accountId)
@@ -2000,23 +2071,16 @@ export async function handleTeamItinerary(m: TeamMessage): Promise<boolean> {
       return true
     }
 
-    const load = async (): Promise<Row[]> => {
-      const { data, error } = await db
-        .from('messages')
-        .select('message_id, sender_type, content_type, content_text, media_url, created_at')
-        .eq('conversation_id', m.conversationId)
-        .order('created_at', { ascending: false })
-        .order('id', { ascending: false })
-        .limit(60)
-      if (error) throw new Error(`could not read the chat: ${error.message}`)
-      return (data ?? []) as Row[]
-    }
+    const load = () => loadRows(db, m.conversationId)
+    // A voice note still being written out may be the one that started the trip.
+    await listening.get(m.conversationId)
     if (!command && !threadFrom(await load(), new Date())) return false
 
     // People send the command and the day plan as two messages: the last one answers both.
     await new Promise((r) => setTimeout(r, m.debounceMs ?? DEBOUNCE_MS))
+    await listening.get(m.conversationId)
     const rows = await load()
-    const newest = rows.find((r) => r.sender_type !== 'bot' && r.content_type === 'text')
+    const newest = rows.find((r) => r.sender_type !== 'bot' && SAID.has(r.content_type) && r.content_text)
     if (newest && newest.message_id !== m.messageId) return true
     const thread = threadFrom(rows, new Date(), m.conversationId)
     if (!thread) return false

@@ -12,7 +12,7 @@ import { verifyMetaWebhookSignature } from '@/lib/whatsapp/webhook-signature'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
-import { handleTeamItinerary } from '@/lib/ai/itinerary'
+import { handleTeamItinerary, handleTeamVoice } from '@/lib/ai/itinerary'
 import { AD_LEAD_TAG, attachNamedTag } from '@/lib/ai/contact-tags'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { buildInboundPayload } from '@/lib/push/payload'
@@ -874,7 +874,22 @@ async function processMessage(
         text: message.text.body,
         inbound: true,
       })
-    : false
+    : message.type === 'audio' && message.audio?.id
+      ? await handleTeamVoice({
+          accountId,
+          configOwnerUserId,
+          contactId: contactRecord.id,
+          conversationId: conversation.id,
+          messageId: message.id,
+          phone: message.from,
+          inbound: true,
+          download: async () => {
+            const info = await getMediaUrl({ mediaId: message.audio!.id, accessToken })
+            const { buffer } = await downloadMedia({ downloadUrl: info.url, accessToken })
+            return { buffer, mimeType: message.audio!.mime_type || info.mimeType }
+          },
+        })
+      : false
   if (teamHandled) return
 
   // ============================================================
